@@ -14,12 +14,22 @@ Give the reader a mathematical object to examine, a question about it, and a cal
 | Selection and primary action | `--red` | #C1121F | #FF8891 |
 | Primary action text | `--button-ink` | #FFFFFF | #201013 |
 | Links and rivers | `--blue` | #0B4F8A | #85BDE9 |
-| Lakes | `--water` | #BFE3EE | #23495B |
+| Lakes | `--water` | #C7E4FA | #213F59 |
+| Lake-shore edges | `--shore` | #00646B | #7DDADC |
+| Positive faces | `--face-positive` | #F8F1DF | #2A271E |
+| Negative faces | `--face-negative` | #E8DEF1 | #362E43 |
+| Well rim and label | `--well` | #764700 | #FFE298 |
+| Well fill | `--well-fill` | #FFBF35 | #FABB37 |
+| Walks and marked objects | `--diagram-mark` | #13654B | #7CD9AD |
 | Figure surface | `--field` | #FCFBF9 | #14191E |
 | Rules | `--rule` | #D7D8D7 | #393E44 |
 | Figure and control borders | `--field-rule` | #C7C9CC | #49515B |
 
-Pair color with another cue. Give rivers a heavier stroke, wells a ring, and directed edges an arrowhead. Follow the system theme by default. A moon button switches to dark mode and a sun button switches to light mode. Remember an override in the browser. Switching back to the system’s current theme resumes automatic updates.
+On a topograph, read the sign from the face value and use its tint to find other faces of the same sign. Give a lake a blue fill. On a nonzero form, draw a solid teal line along each edge that borders a lake, including an edge shared by two lakes. Give a river a solid blue line and a well a gold disc with a contrasting rim and central dot. Trace a walk with green dashes along its edges. Draw a solid red outline around the current selection. Place a key beneath each diagram or group of diagrams with the symbols present in that view.
+
+Use a filled arrowhead pointing toward the larger end value. On a highlighted edge or face boundary, match the arrowhead to the highlight and outline it in the diagram’s background color. Leave room beside the arrowhead for the edge label.
+
+Follow the system theme by default. A moon button switches to dark mode and a sun button switches to light mode. Remember an override in the browser. Switching back to the system’s current theme resumes automatic updates.
 
 ## Type, figures, and navigation
 

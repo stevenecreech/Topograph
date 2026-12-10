@@ -6,7 +6,7 @@ const g: Form = [1n,0n,3n]
 const unitVertex = crossEdge(ID,2)
 const ones = {
   select:vertex(unitVertex), marks:faces(unitVertex).map(face),
-  compareWith:{form:g, marks:[face([1n,0n])]}, showDiscriminant:true,
+  compareWith:{form:g, marks:[face([1n,0n])]}, expandDiscriminant:true,
 }
 const threes = {
   marks: [face([1n,1n]), face([1n,-2n])],

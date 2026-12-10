@@ -1,64 +1,97 @@
-import { abs, apply, discriminant, ID, isSquare, mul, sqrtFloor, type Form, type Mat } from '../math/core'
+import { abs, apply, discriminant, isSquare, mul, type Form, type Mat, type Vec } from '../math/core'
 import { descend, laxVector } from '../math/topology'
-import { equivalence, reduceForm, riverPeriod, splitRiver } from '../math/reduction'
+import { equivalence, isotropicVectors, reduceForm, riverPeriod, splitRiver } from '../math/reduction'
 import { basisAtFace } from '../topograph/radial-layout'
 import { column, matrix } from '../notation'
+import { slopePolynomialTeX } from '../explorer-state'
 import { markAt } from './common'
+import { indefiniteCriterion, reducibilityCriterion, semidefiniteCriterion } from './discriminant-cases'
 import { T, squares, pell, face, edge, vertex, river, type Lesson } from './lesson'
 
 const lakeBasis: Mat = [1n,-1n,0n,1n]
 const verticalShore = {
   select:face([0n,1n]),
-  marks:[-1n,0n,1n,2n].map(n=>face([1n,n])),
+  marks:[-1n,0n,1n,2n].map(n=>edge([1n,0n,n,1n])),
 }
 const basisFor29: Mat = [3n,1n,2n,1n]
 
+function lakeDirectionRow(v: Vec) {
+  const [x,y] = v
+  if (y === 0n) return T`y=0 &\longleftrightarrow ${column(v)}`
+  const numerator = y < 0n ? -x : x
+  const slope = abs(y) === 1n ? String(numerator) : T`\frac{${numerator}}{${abs(y)}}`
+  return T`z=${slope} &\longleftrightarrow ${column(v)}`
+}
+
 export const applications: Lesson[] = [
-  {slug:'lakes',title:'Lakes and the zero form',form:[1n,0n,-1n],accepts:f=>isSquare(discriminant(f)),
+  semidefiniteCriterion,
+  reducibilityCriterion,
+  {slug:'lakes',title:'Lakes and the zero form',form:[1n,0n,-1n],accepts:()=>true,
     bigIdea:[
-      T`A <dfn>lake</dfn> is a face of value zero. Each rational line on which the form vanishes gives one lax primitive direction. The zero form is a special case because every face is a lake.`,
+      T`A <dfn>lake</dfn> is a face of value zero. For $y\ne0$, divide $ax^2+bxy+cy^2=0$ by $y^2$ and set $z=x/y$. This gives $az^2+bz+c=0$. Each rational root $z=p/q$ in lowest terms gives one lake, the face $\pm\binom{p}{q}$. The direction $y=0$ gives a lake exactly when $a=0$, as in <a href="#/proofs/lakes?f=0,1,0">$f(x,y)=xy$</a>.`,
     ],
     result:{
       title:'Theorem (the lake criterion)',
-      statement:T`A nonzero integral binary quadratic form has a lake exactly when its discriminant is a square. It has one lake if $D=0$ and two if $D$ is a positive square.`,
+      statement:T`For a nonzero integral form, there are two lakes exactly when $D=b^2-4ac$ is a positive square, one lake exactly when $D=0$, and no lakes otherwise. For the zero form every face is a lake.`,
     },
     frames(f) {
-      const d=discriminant(f), zero=f.every(c=>c===0n)
-      const base=zero?ID:reduceForm(f).matrix
+      if (f.every(c=>c===0n)) return [
+        {title:'Every face is a lake',text:T`The equation $f(x,y)=0$ holds for every vector. Every rational slope gives a lake, and so does the direction $y=0$.`,tex:T`f(x,y)=0\qquad\text{for all }(x,y)\in\mathbb Z^2`,select:face([1n,0n])},
+      ]
+      const [a,b] = f
+      const d = discriminant(f)
+      const lakes = isotropicVectors(f)
+      const marks = lakes.map(face)
+      const directions = lakes.length
+        ? T`\begin{aligned}${lakes.map(lakeDirectionRow).join(T`\\`)}\end{aligned}`
+        : T`\#\{\text{lakes}\}=0`
+      if (a === 0n) return [
+        {title:'Check the direction with y = 0',text:T`Here $a=0$, so $f(x,y)=y(bx+cy)$. The factor $y$ gives the marked lake $\pm\binom10$. Dividing by $y^2$ only finds directions with $y\ne0$, so we count this lake first.`,
+          tex:T`f(1,0)=0,\qquad D=b^2=${d}`,marks:[face([1n,0n])]},
+        {title:'Check the finite slopes',text:b===0n
+          ? T`Here $b=0$ as well, so the form is $cy^2$ with $c\ne0$. The line $y=0$ occurs twice and gives just one lake.`
+          : T`For $y\ne0$, dividing by $y^2$ gives $${slopePolynomialTeX(f)}=0$. Its one root $z=-c/b$ gives the second lake.`,
+          tex:directions,marks},
+      ]
       return [
-        {title:'Start from a lake',text:T`Complete its primitive null column to a basis of $\mathbb Z^2$, putting the null column second. In that basis the last coefficient is zero. The discriminant is therefore the square of the middle coefficient.`,tex:T`[a',b',0]\quad\Longrightarrow\quad D=(b')^2=${d}`,focus:base,select:markAt(f,base)},
-        {title:'Start from a square discriminant',text:'For a nonzero form choose a basis with a nonzero first coefficient. Completing the square factors 4af over the rationals when D is a square. Each resulting rational zero line contains an integer column, and dividing by its coordinate gcd gives a lake.',tex:T`4af=(2ax+by-\sqrt D\,y)(2ax+by+\sqrt D\,y),\quad \sqrt D=${sqrtFloor(d)}`,focus:base},
-        {title:zero?'Every face is a lake':d===0n?'One repeated line':'Two distinct lines',text:zero?T`The zero form vanishes at every point of $\mathbb Z^2$. It has discriminant zero and is a separate equivalence class.`:d===0n?'The two factors have the same zero line, so there is one lake.':'The two factors have different zero lines, so there are exactly two lakes.',tex:zero?'f(v)=0':T`D=${d},\quad \#\{\text{lakes}\}=${d===0n?1:2}`,focus:base,select:markAt(f,base)},
+        {title:'Divide by the square of y',text:T`Here $a\ne0$, so $f(1,0)=a$ rules out a lake on the line $y=0$. Every lake therefore has a finite slope $z=x/y$.`,
+          tex:T`\frac{f(x,y)}{y^2}=${slopePolynomialTeX(f)}=0`,marks},
+        {title:'Read the rational roots as lakes',
+          text:T`The quadratic formula gives $z=(-b\pm\sqrt D)/(2a)$. A positive square $D$ gives two distinct rational roots. When $D=0$, there is one double root. Every other discriminant gives no rational root. Here $D=${d}$.`,
+          tex:directions,marks},
       ]
     }},
   {slug:'lake-shore',title:'Values along a lake shore',form:[0n,1n,0n],
     bigIdea:[
-      T`Choose a lake and walk around its boundary. The neighboring faces are its <dfn>shore</dfn>. As you pass from one shore face to the next, how much does its value change?`,
+      T`The faces that share an edge with a lake form its <dfn>shore</dfn>. Read their values in order as you walk around the lake. How large is the step from one value to the next?`,
     ],
     result:{
-      title:'Proposition (shore values)',
-      statement:T`Let $\pm v$ be a lake and $\pm w$ a neighboring face of value $B$. Walk in the direction from $w$ to $w+v$ and write $t=f(w+v)-B$. The shore values form the arithmetic progression $f(w+nv)=B+nt$ for all $n\in\mathbb Z$. Every edge separating the lake from the shore has label magnitude $|t|$.`,
+      title:'Proposition (the arithmetic progression along a shore)',
+      statement:T`The values along the shore of a lake form an arithmetic progression. Its common difference is $\sqrt{D(f)}$ in one direction and $-\sqrt{D(f)}$ in the other. When $D(f)=0$, every face on the shore has the same value.`,
     },
     frames:()=>[
       {title:'Walk along the shore of xy',
-        text:T`For $f(x,y)=xy$, the selected face $\pm\binom01$ is a lake. Start at $\pm\binom10$ and add $\binom01$ at each step. The shaded faces have columns $\pm\binom1n$ for $n=-1,0,1,2$. Their values increase by one in that order.`,
+        text:T`For $f(x,y)=xy$, the selected face $\pm\binom01$ is a lake. Follow the four marked shore edges in order of increasing $n$. Their neighboring faces $\pm\binom1n$ have values $-1,0,1,2$. The discriminant is $1$, so each step adds $\sqrt{1}=1$. The face for $n=0$ is also a lake.`,
         tex:T`f(1,n)=n,\qquad \ldots,-1,0,1,2,\ldots`,...verticalShore},
+      {title:'Walk the same shore with discriminant 9',
+        text:T`Keep the same lake and the same neighboring columns. For $f(x,y)=x^2+3xy$, the face at $n=0$ has value $1$. Each step forward adds $\sqrt{9}=3$ and each step back subtracts $3$.`,
+        tex:T`f(1,n)=1+3n,\qquad \ldots,-2,1,4,7,\ldots`,form:[1n,3n,0n],...verticalShore},
       {title:'See a constant shore',
-        text:T`Keep the same lake and the same neighboring columns, and change the form to $f(x,y)=2x^2$. Every shore column has first coordinate $1$, so each shaded face has value $2$. Here the progression has common difference zero.`,
+        text:T`For $f(x,y)=2x^2$, each shore column still has first coordinate $1$. The shore values are all $2$, just as $D(f)=0$ predicts.`,
         tex:T`f(1,n)=2,\qquad \ldots,2,2,2,2,\ldots`,form:[2n,0n,0n],...verticalShore},
     ],
     proof:()=>[
-      {title:'Set the fixed face value to zero',
-        text:T`The <a href="#/proofs/face-rule">formula for walking around one face</a> lists every neighbor in boundary order as $\pm(w+nv)$. Its quadratic term is $n^2f(v)$. At a lake $f(v)=0$, so each step adds exactly $t$.`,
-        tex:T`f(w+nv)=B+nt+n^2f(v)=B+nt`,...verticalShore},
-      {title:'Read the step on a shore edge',
-        text:T`Write $w_n=w+nv$. The edge between $v$ and $w_n$ has sum face $w_{n+1}$. Subtract its two side values from the sum face value to get the signed edge label $t_n$. Since the lake contributes zero, this is just the difference between consecutive shore values. Reversing the walk changes the sign, so the printed magnitude is always $|t|$.`,
-        tex:T`t_n=f(w_{n+1})-f(v)-f(w_n)=t`,
-        select:edge(),marks:[face([0n,1n]),face([1n,0n]),face([1n,1n])]},
+      {title:'Find the common difference',
+        text:T`Let $\pm v$ be the lake and $\pm w$ a shore face of value $B$. The <a href="#/proofs/face-rule">neighbors in boundary order</a> are $\pm(w+nv)$ for $n\in\mathbb Z$. Write $t=f(w+v)-B$ for the signed label of their starting edge. Since $f(v)=0$, the quadratic term vanishes and every step adds $t$.`,
+        tex:T`f(w+nv)=B+nt+n^2f(v)=B+nt`,form:[1n,3n,0n],...verticalShore},
+      {title:'Read the common difference from the discriminant',
+        text:T`The marked edge has the lake on one side, so $A=f(v)=0$. Its other side has value $B=f(w)$. In the <a href="#/proofs/edge-discriminant">edge formula for the discriminant</a>, the product term vanishes. Thus $|t|=\sqrt{D(f)}$. Choose the direction with nonnegative step to read the progression below.`,
+        tex:T`\begin{gathered}D(f)=t^2-4AB=t^2\\ \ldots,\ B-\sqrt{D(f)},\ B,\ B+\sqrt{D(f)},\ \ldots\end{gathered}`,
+        form:[1n,3n,0n],labelBasis:[0n,1n,1n,0n],select:edge(),marks:[face([0n,1n]),face([1n,0n]),face([1n,1n])]},
     ]},
-  {slug:'semidefinite',title:'Positive semidefinite forms',form:[2n,4n,2n],
+  {slug:'semidefinite',title:'The semidefinite normal form at a lake',form:[2n,4n,2n],
     bigIdea:[
-      T`In the degenerate positive semidefinite case, every value is nonnegative and a nonzero column has value zero. The single lake gives a direction to use as a coordinate axis. Read the neighboring faces to find the integer that controls all the values. Negating the form gives the corresponding negative semidefinite case.`,
+      T`Use the direction of the single lake as a coordinate axis. The value on its shore then determines every integer represented by the form.`,
     ],
     result:{
       title:'Proposition (semidefinite normal form)',
@@ -69,9 +102,10 @@ export const applications: Lesson[] = [
       {title:'Use the lake as a coordinate axis',text:'Complete the primitive zero vector to a basis as the second column. The transformed form has c = 0. Its discriminant is zero, forcing b = 0 as well. Positivity away from the null line gives k > 0.',tex:T`M=\begin{pmatrix}1&-1\\0&1\end{pmatrix},\quad [2,4,2]\circ M=[2,0,0]`,focus:lakeBasis,select:edge(lakeBasis),marks:[face([1n,-1n])],compareInBasis:lakeBasis},
       {title:'Read the values and the class',text:T`A change of basis maps $\mathbb Z^2$ bijectively to itself, so $kx^2$ represents precisely $k$ times the integer squares. Every neighbor of its lake has value k. Its content is k, distinguishing the classes. Negating the form gives the negative semidefinite case.`,tex:T`f\sim kx^2,\qquad f(\mathbb Z^2)=\{km^2:m\in\mathbb Z\}`,focus:lakeBasis,select:face([1n,-1n]),compareInBasis:lakeBasis},
     ]},
+  indefiniteCriterion,
   {slug:'rivers',title:'Indefinite forms and periodic rivers',form:pell,accepts:river,
     bigIdea:[
-      T`An <dfn>indefinite</dfn> form takes both positive and negative values. Follow the boundary between the two signs through a vertex. Only one edge continues it. Compare the numbers along the banks as you walk, even as the vectors marking the faces change.`,
+      T`Suppose $D(f)>0$ is nonsquare. Positive and negative faces meet along a <dfn>river</dfn>. Follow their boundary through a vertex and watch the values on the banks as the vectors change.`,
     ],
     result:{
       title:'Theorem (periodicity of the river)',
@@ -117,7 +151,7 @@ export const applications: Lesson[] = [
     }},
   {slug:'reducible',title:'Reducible forms and the river between two lakes',form:[1n,3n,0n],accepts:f=>discriminant(f)>0n && isSquare(discriminant(f)),
     bigIdea:[
-      T`Each of the two rational linear factors gives a zero direction. Choose one as the second basis vector. In these coordinates the form is $x(ax+ny)$ with $n=\sqrt D$. Shearing the first column lets us choose $0\le a<n$. The primitive classes have $\gcd(a,n)=1$.`,
+      T`For a positive square discriminant, the <a href="#/proofs/reducibility">two rational factors</a> give two zero directions. Choose one as the second basis vector. In these coordinates the form is $x(ax+ny)$ with $n=\sqrt D$. Shearing the first column lets us choose $0\le a<n$. The primitive classes have $\gcd(a,n)=1$.`,
     ],
     result:{
       title:'Theorem (two lakes and a finite river)',
@@ -134,7 +168,7 @@ export const applications: Lesson[] = [
     }},
   {slug:'two-squares',title:'Why primes 1 mod 4 are sums of two squares',form:squares,
     bigIdea:[
-      T`The first ingredient is a <dfn>square root of $-1$ modulo $p$</dfn>, an integer $r$ for which $p$ divides $r^2+1$. Such a root lets us build a form of discriminant $-4$ with $p$ on one face.`,
+      T`The first ingredient is a <dfn>square root</dfn> of $-1$ modulo $p$, an integer $r$ for which $p$ divides $r^2+1$. Such a root lets us build a form of discriminant $-4$ with $p$ on one face.`,
       T`The second ingredient is that discriminant $-4$ has just one class of primitive positive definite forms, represented by $x^2+y^2$. Follow the same face through the change of basis. Its label is still $p$, and its new coordinates give the two squares.`,
     ],
     result:{
@@ -169,7 +203,7 @@ export const applications: Lesson[] = [
     ]},
   {slug:'prime-forms',title:'Primes of the form x² + ny²',form:[1n,0n,5n],
     bigIdea:[
-      T`Try $n=5$. The primes 3 and 29 both pass the square-root test. Following the forms to their wells explains why only 29 is represented by $x^2+5y^2$. <a href="#/primes?n=5&amp;p=29">Compare their classes in the prime forms tool.</a>`,
+      T`Try $n=5$. The primes 3 and 29 both pass the square-root test. Following the forms to their wells explains why only 29 is represented by $x^2+5y^2$. <a href="#/primes?n=5&amp;p=29">Compare their classes in the Primes of the form x² + ny² tool.</a>`,
       T`For a prime dividing $2n$, one can check $p-ny^2$ for a square directly, with $0\le y\le\sqrt{p/n}$.`,
     ],
     result:{

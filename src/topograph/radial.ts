@@ -1,7 +1,7 @@
 import type { Selection } from '../explorer-state'
 import { faces, vertexKey, type Side } from '../math/topology'
 import type { Form, Mat, Vec } from '../math/core'
-import { pointInRegion, radialLayout, radialValues, type Point, type RadialFace } from './radial-layout'
+import { pointInRegion, radialLayout, radialValues, type Point, type RadialEdge, type RadialFace } from './radial-layout'
 import './radial.css'
 
 export interface DiagramLabel { at: Selection; text: string }
@@ -48,6 +48,22 @@ function fitsRegion(box: Box, region: RadialFace) {
   return [box.left, box.right].every(x => [box.top, box.bottom].every(y => pointInRegion({ x, y }, region.polygon)))
 }
 
+function edgeArrow({ start, end, depth }: RadialEdge, signed: bigint, river: boolean) {
+  const dx = end.x - start.x, dy = end.y - start.y
+  const length = Math.hypot(dx, dy)
+  if (signed === 0n || length < 20) return
+  const direction = signed > 0n ? 1 : -1
+  // Leave clearance for the vertex at the tip of a short edge.
+  const t = 0.5 + direction * Math.min(0.21, Math.max(0, 0.5 - 13 / length))
+  const center = { x: start.x + dx * t, y: start.y + dy * t }
+  const angle = Math.atan2(direction * dy, direction * dx) * 180 / Math.PI
+  const size = river ? 1.14 : Math.max(0.8, 1.13 - 0.05 * depth)
+  return {
+    transform: `translate(${rounded(center.x)},${rounded(center.y)}) rotate(${rounded(angle)}) scale(${rounded(size)})`,
+    bounds: boxAt(center, 18 * size, 18 * size),
+  }
+}
+
 function edgeKey(basis: Mat, side: Side) {
   return faces(basis).filter((_, i) => i !== side).map(v => v.join(',')).sort().join('/')
 }
@@ -68,20 +84,26 @@ export function renderRadial(svg: SVGSVGElement, options: Options): SVGGElement 
   const valueLabels = options.valueLabels && new Map(options.valueLabels.map(label => [selectionKey(label.at), label.text]))
   const content = element('g', { class: 'topograph-world' })
   const faceLayer = element('g', { class: 'topo-faces' })
+  // Keep outlines above neighboring fills and below the mathematical edges.
+  const faceMarks = element('g', { 'pointer-events': 'none', 'aria-hidden': 'true' })
   const edgeLayer = element('g', { class: 'topo-edges' })
   const nodeLayer = element('g', { class: 'topo-nodes' })
-  content.append(faceLayer, edgeLayer, nodeLayer)
+  content.append(faceLayer, faceMarks, edgeLayer, nodeLayer)
   const items: { group: SVGGElement; selection: Selection; point: Point }[] = []
   let selectedIndex = -1, oldFocusIndex = -1
-  const boxes: Box[] = []
+  const diagramEdges = edges.map(rule => ({ ...rule, arrow: edgeArrow(rule.edge, rule.signed, rule.river) }))
+  // Place labels around every arrowhead, including those drawn on later branches.
+  const boxes: Box[] = labels ? diagramEdges.flatMap(({ arrow }) => arrow ? [arrow.bounds] : []) : []
 
   function item(parent: SVGGElement, selection: Selection, point: Point, className: string, description: string) {
     const key = selectionKey(selection)
     const active = selectedKey === key
+    const marked = highlighted.has(key)
+    const label = [description, marked && 'marked', active && 'selected'].filter(Boolean).join(', ')
     const group = element('g', {
-      class: className + (highlighted.has(key) ? ' is-highlighted' : '') + (active ? ' is-selected' : ''),
+      class: className + (marked ? ' is-highlighted' : '') + (active ? ' is-selected' : ''),
       'data-anchor-x': point.x, 'data-anchor-y': point.y,
-      'data-key': key, 'aria-label': description, role: onSelect ? 'button' : 'group',
+      'data-key': key, 'aria-label': label, role: onSelect ? 'button' : 'group',
     })
     if (onSelect) {
       group.setAttribute('tabindex', '-1')
@@ -91,7 +113,7 @@ export function renderRadial(svg: SVGSVGElement, options: Options): SVGGElement 
       if (oldFocus === key) oldFocusIndex = items.length
       items.push({ group, selection, point })
     }
-    svgText(group, 'title', description)
+    svgText(group, 'title', label)
     parent.append(group)
     return group
   }
@@ -105,7 +127,13 @@ export function renderRadial(svg: SVGSVGElement, options: Options): SVGGElement 
     const description = `${value === 0n ? 'Lake' : 'Face'} at lax primitive vector ±${vector}, value ${displayValue}`
     const firstAnchor = region.anchors[0]
     const group = item(faceLayer, selection, firstAnchor, 'topo-face ' + sign, description)
-    group.append(element('path', { d: pathData(region.polygon), class: 'topo-region' }))
+    const d = pathData(region.polygon)
+    group.append(element('path', { d, class: 'topo-region' }))
+    if (group.classList.contains('is-selected')) {
+      faceMarks.append(element('path', { d, class: 'topo-face-selection' }))
+    } else if (group.classList.contains('is-highlighted')) {
+      faceMarks.prepend(element('path', { d, class: 'topo-face-mark' }))
+    }
     if (!labels) continue
     const large = Math.max(12, 25 - 2.9 * region.depth)
     const small = Math.max(9, 13 - 0.7 * region.depth)
@@ -139,65 +167,80 @@ export function renderRadial(svg: SVGSVGElement, options: Options): SVGGElement 
   }
 
   const wellName = form[0] < 0n ? 'well of −f' : 'well'
-  function wellMarker(group: SVGGElement, point: Point) {
+  function wellMarker(group: SVGGElement, point: Point, normal: Point = { x: 0, y: 1 }) {
     const { x, y } = point
-    group.append(element('circle', { cx: x, cy: y, r: 6.3, class: 'topo-well-ring' }))
-    group.append(element('circle', { cx: x, cy: y, r: 2.4, class: 'topo-well-dot' }))
-    boxes.push(boxAt(point, 15, 15))
+    group.append(element('circle', { cx: x, cy: y, r: 9, class: 'topo-well-ring' }))
+    group.append(element('circle', { cx: x, cy: y, r: 3.4, class: 'topo-well-dot' }))
+    boxes.push(boxAt(point, 22, 22))
     if (!labels) return
-    const width = wellName.length * 7.4
-    for (const offset of [{ x: 0, y: 19 }, { x: 0, y: -20 }, { x: 22, y: 12 }]) {
-      const p = { x: x + offset.x, y: y + offset.y }
-      const b = boxAt(p, width, 15)
-      if (boxes.some(box => overlaps(box, b))) continue
-      svgText(group, 'text', wellName, { x: rounded(p.x), y: rounded(p.y + 3), class: 'topo-well-label' })
-      boxes.push(b)
-      break
+    const width = wellName.length * 8.5
+    // Keep the caption clear of the marker and, for a double well, the edge itself.
+    const gap = 13 + Math.abs(normal.x) * width / 2 + Math.abs(normal.y) * 9
+    const shift = 12 + width / 2
+    for (const along of [0, shift, -shift]) {
+      for (const across of [gap, -gap]) {
+        const p = { x: x + across * normal.x - along * normal.y, y: y + across * normal.y + along * normal.x }
+        const b = boxAt(p, width, 18)
+        if (boxes.some(box => overlaps(box, b))) continue
+        svgText(group, 'text', wellName, { x: rounded(p.x), y: rounded(p.y + 3), class: 'topo-well-label' })
+        boxes.push(b)
+        return
+      }
     }
   }
 
-  for (const { edge, signed, magnitude, river, well } of edges) {
+  for (const { edge, arrow, signed, magnitude, river, shore, well } of diagramEdges) {
     const { start, end, side } = edge
     const dx = end.x - start.x, dy = end.y - start.y
     const length = Math.hypot(dx, dy)
     const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
-    const selection: Selection = { kind: 'edge', basis: start.basis, side }
-    const namedLabel = valueLabels?.get(selectionKey(selection))
-    const display = namedLabel ?? numberText(magnitude)
-    const description = `${well ? wellName : river ? 'River edge' : 'Edge'}, label ${display}`
-    const className = 'topo-edge' + (river ? ' is-river' : '') + (well ? ' is-well' : '') + (edge.boundary ? ' is-boundary' : '')
-    const group = item(edgeLayer, selection, middle, className, description)
-    const line = { x1: rounded(start.x), y1: rounded(start.y), x2: rounded(end.x), y2: rounded(end.y) }
-    group.append(element('line', { ...line, class: 'topo-edge-hit' }))
-    group.append(element('line', {
-      ...line, class: 'topo-line', 'stroke-width': river ? 4.6 : well ? 2.2 : Math.max(0.85, 2 - 0.17 * edge.depth),
-    }))
-    if (well) wellMarker(group, middle)
-    if (signed !== 0n && length >= 20) {
-      const t = signed > 0n ? 0.65 : 0.35
-      const rotation = Math.atan2(dy, dx) * 180 / Math.PI + (signed < 0n ? 180 : 0)
-      const size = river ? 1.14 : Math.max(0.55, 1.08 - 0.075 * edge.depth)
-      const arrow = element('path', {
-        class: 'topo-arrow', d: 'M-4.7,-2.9 L1.3,0 L-4.7,2.9',
-        transform: `translate(${rounded(start.x + dx * t)},${rounded(start.y + dy * t)}) rotate(${rounded(rotation)}) scale(${rounded(size)})`,
-      })
-      group.append(arrow)
-    }
-    if (!labels || length < 36) continue
-    const font = Math.max(9, 13.8 - edge.depth * 0.9)
-    const w = display.length * font * 0.65 + 3
-    if (w > length * 0.78) continue
     const normal = { x: -dy / length, y: dx / length }
     if (normal.y > 0 || (normal.y === 0 && normal.x < 0)) {
       normal.x *= -1
       normal.y *= -1
     }
+    const selection: Selection = { kind: 'edge', basis: start.basis, side }
+    const namedLabel = valueLabels?.get(selectionKey(selection))
+    const display = namedLabel ?? numberText(magnitude)
+    const description = `${well ? wellName : river ? 'River edge' : shore ? 'Shore edge' : 'Edge'}, label ${display}`
+    const className = 'topo-edge' + (river ? ' is-river' : '') + (shore ? ' is-shore' : '') + (well ? ' is-well' : '') + (edge.boundary ? ' is-boundary' : '')
+    const group = item(edgeLayer, selection, middle, className, description)
+    const line = { x1: rounded(start.x), y1: rounded(start.y), x2: rounded(end.x), y2: rounded(end.y) }
+    group.append(element('line', { ...line, class: 'topo-edge-hit' }))
+    const marked = group.classList.contains('is-highlighted')
+    if (marked) {
+      // Trace the walk beside the edge, opposite its preferred label position.
+      group.append(element('line', {
+        ...line, class: 'topo-edge-mark', transform: `translate(${rounded(-7 * normal.x)} ${rounded(-7 * normal.y)})`,
+      }))
+    }
+    group.append(element('line', {
+      ...line, class: 'topo-line', 'stroke-width': river ? 4.6 : well ? 3.5 : Math.max(0.85, 2 - 0.17 * edge.depth),
+    }))
+    if (well) wellMarker(group, middle, normal)
+    if (arrow) {
+      const borderingFaces = start.vectors.filter((_, i) => i !== side).map(vector => selectionKey({ kind: 'face', vector }))
+      const faceAccent = borderingFaces.includes(selectedKey) ? ' on-selected-face'
+        : borderingFaces.some(key => highlighted.has(key)) ? ' on-marked-face' : ''
+      group.append(element('path', {
+        class: 'topo-arrow' + faceAccent, d: 'M6.5,0 L-5,-5.4 L-3.8,0 L-5,5.4 Z', transform: arrow.transform,
+      }))
+    }
+    if (!labels || length < 36) continue
+    const font = Math.max(9, 13.8 - edge.depth * 0.9)
+    const w = display.length * font * 0.65 + 3
+    if (w > length * 0.78) continue
     const offset = well ? 21 : 10
-    const positions = [1, -1].map(sign => ({ x: middle.x + normal.x * offset * sign, y: middle.y + normal.y * offset * sign }))
-    // A well marker and its caption can occupy the midpoint of a named edge.
+    const offsets = [offset, marked ? -Math.max(offset,17) : -offset]
+    // If the midpoint is crowded, try toward the tail first so the label clears the head.
+    const shift = signed > 0n ? -.22 : .22
+    const positions = [0, shift, -shift].flatMap(along => offsets.map(across => ({
+      x: middle.x + dx * along + normal.x * across, y: middle.y + dy * along + normal.y * across,
+    })))
     if (well && namedLabel) {
-      for (const along of [.25, -.25]) {
-        positions.push({ x: middle.x + dx * along + normal.x * 11, y: middle.y + dy * along + normal.y * 11 })
+      // A teaching label can sit closer to the line once clear of the double-well marker.
+      for (const along of [.27, -.27]) for (const across of [10, -10]) {
+        positions.push({ x: middle.x + dx * along + normal.x * across, y: middle.y + dy * along + normal.y * across })
       }
     }
     for (const p of positions) {
@@ -212,7 +255,7 @@ export function renderRadial(svg: SVGSVGElement, options: Options): SVGGElement 
   for (const { node, well } of nodes) {
     const focusNode = node.depth === 0
     const description = (well ? wellName + ', ' : '') + 'Vertex with faces ' + node.vectors.map(v => '±' + vectorText(v)).join(', ')
-    const group = item(nodeLayer, { kind: 'vertex', basis: node.basis }, node, 'topo-node' + (focusNode ? ' is-focus' : ''), description)
+    const group = item(nodeLayer, { kind: 'vertex', basis: node.basis }, node, 'topo-node' + (focusNode ? ' is-focus' : '') + (well ? ' is-well' : ''), description)
     group.append(element('circle', { cx: node.x, cy: node.y, r: 8, class: 'topo-node-hit' }))
     if (well) wellMarker(group, node)
     else {

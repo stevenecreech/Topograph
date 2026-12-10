@@ -64,4 +64,17 @@ describe('radial topograph geometry', () => {
     expect([...radialValues(forms[4], layout).values.values()].filter(value => value === 0n)).toHaveLength(1)
     expect(radialValues(forms[5], layout).edges.every(edge => !edge.well && !edge.river)).toBe(true)
   })
+
+  it('traces the edges incident to a lake, including the shared edge of adjacent lakes', () => {
+    const layout = radialLayout(ID, 4)
+    const singleLake = radialValues([2n,0n,0n], layout)
+    for (const {edge, shore} of singleLake.edges) {
+      const bordersLake = edge.start.vectors.some(([x], i) => i !== edge.side && x === 0n)
+      expect(shore).toBe(bordersLake)
+    }
+    const adjacent = radialValues([0n,1n,0n], layout)
+    expect(adjacent.edges.find(({edge}) => edge.start.depth === 0 && edge.side === 2)?.shore).toBe(true)
+    expect(radialValues([0n,0n,0n], layout).edges.some(e => e.shore)).toBe(false)
+    expect(radialValues([1n,0n,-2n], layout).edges.some(e => e.shore)).toBe(false)
+  })
 })

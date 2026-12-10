@@ -145,6 +145,7 @@ export function basisAtFace(v: Vec, layout?: RadialLayout): Mat {
 }
 
 export function radialValues(form: Form, layout: RadialLayout) {
+  const nonzeroForm = form.some(coefficient => coefficient !== 0n)
   const root = layout.nodes[0]
   const values = new Map(root.vectors.map(v => [v.join(','), evaluate(form,v)]))
   // Parents precede children. The new end value is 2(side₁ + side₂) − old end.
@@ -165,8 +166,9 @@ export function radialValues(form: Form, layout: RadialLayout) {
   const edges = layout.edges.map(edge => {
     const signed = rules.get(edge.start)!.signedLabels[edge.side]
     const sides = edge.start.vectors.filter((_, i) => i !== edge.side)
-    const river = values.get(sides[0].join(','))! * values.get(sides[1].join(','))! < 0n
-    return { edge, signed, magnitude: abs(signed), river, well: definite && signed === 0n }
+    const sideProduct = values.get(sides[0].join(','))! * values.get(sides[1].join(','))!
+    return { edge, signed, magnitude: abs(signed), river: sideProduct < 0n,
+      shore: nonzeroForm && sideProduct === 0n, well: definite && signed === 0n }
   })
   return { values, nodes, edges }
 }

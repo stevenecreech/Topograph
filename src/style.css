@@ -59,19 +59,31 @@ h1 { font-size: clamp(3.3rem, 5.65vw, 6.4rem); line-height: 1.035; letter-spacin
 #plate-form { margin-top: .18rem; font-size: clamp(1.16rem, 1.6vw, 1.65rem); overflow-x: auto; }
 .plate-head > div { min-width: 0; }
 .plate-type { text-align: right; flex-shrink: 0; }
-#plate-discriminant { font-size: .92rem; }
+.form-discriminant { display: block; margin-top: .2rem; font-size: .9rem; color: var(--muted); }
 .graph-window { background: var(--field); border: 1px solid var(--field-rule); overflow: hidden; position: relative; }
 #figure { display: block; width: 100%; aspect-ratio: 860 / 470; touch-action: none; user-select: none; -webkit-user-select: none; }
 #figure:focus-visible { outline-offset: -3px; }
-.plate-bottom { border: 1px solid var(--field-rule); border-top: none; padding: .4rem 1rem; min-height: 2.8rem; }
+.plate-bottom { flex-wrap: wrap; gap: .25rem 1rem; border: 1px solid var(--field-rule); border-top: none; padding: .4rem 1rem; min-height: 2.8rem; }
 .legend,.camera-controls { display: flex; align-items: center; flex-wrap: wrap; }
-.legend { gap: .95rem; font-size: .8rem; }
+.legend { gap: .2rem .85rem; font-size: .8rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: .4rem; }
 .legend i { display: inline-block; width: 1.2rem; height: 1.5px; background: var(--ink); }
-.legend .key-well { width: .55rem; height: .55rem; border: 1.5px solid var(--red); border-radius: 50%; background: transparent; }
+.legend .key-positive, .legend .key-negative, .legend .key-lake {
+  display: inline-grid; place-items: center; width: 1.1rem; height: .85rem;
+  color: var(--ink); border: 1px solid var(--field-rule); font: 600 .68rem/1 Literata, Georgia, serif;
+}
+.legend .key-positive { background: var(--face-positive); }
+.legend .key-negative { background: var(--face-negative); }
+.legend .key-lake { background: var(--water); color: var(--blue); border-color: var(--blue); }
+.legend .key-shore { height: 3px; background: var(--shore); }
+.legend .key-well {
+  width: .95rem; height: .95rem; border: 2px solid var(--well); border-radius: 50%;
+  background: radial-gradient(circle, light-dark(var(--well), var(--field)) 0 30%, var(--well-fill) 32%);
+}
 .legend .key-river { height: 3px; background: var(--blue); }
-.legend .key-lake { height: .65rem; width: .9rem; background: var(--water); border: 1px solid var(--blue); }
-.camera-controls { flex-wrap: nowrap; gap: .14rem; }
+.legend .key-mark { height: 0; background: none; border-top: 3px dashed var(--diagram-mark); }
+.legend .key-selected { width: .95rem; height: .72rem; border: 2px solid var(--red); background: transparent; }
+.camera-controls { flex-wrap: nowrap; gap: .14rem; margin-inline-start: auto; }
 .camera-controls button { border: 0; padding: 0 .47rem; min-height: 2rem; font-size: 1.13rem; }
 .camera-controls button:hover,.text-button:hover { color: var(--red); }
 #zoom-percent { min-width: 3rem; text-align: center; color: var(--muted); font-size: .79rem; font-variant-numeric: tabular-nums; }

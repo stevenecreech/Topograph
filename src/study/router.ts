@@ -20,7 +20,7 @@ export function renderStudy(root:HTMLElement,hash:string):boolean {
       history.replaceState(history.state,'','#/proofs/'+chapter+(query?'?'+query:''))
     }
     reading(root,chapter,params)
-  } else if(tool==='equivalence' || tool==='tools' || tool==='representations' || tool==='class' || tool==='primes') {
+  } else if(tool==='equivalence' || tool==='tools' || tool==='simplest' || tool==='representations' || tool==='class' || tool==='primes') {
     calculator(root,tool==='tools'?'equivalence':tool,params)
   } else return false
   return true

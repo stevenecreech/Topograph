@@ -36,10 +36,10 @@ export const foundations: Lesson[] = [
         ['Face values and signed label', T`Choose signed representatives $u,v$ for the two side faces. Their values are $A=f(u)$ and $B=f(v)$. The end values are $C=f(u-v)$ and $D=f(u+v)$. Read from $C$ to $D$ to get the signed step $t=D-A-B$. We write $D(f)$ for the discriminant when these face labels appear. <a href="#/proofs/edge-rule">See the four faces.</a>`],
       ]},
       {title:'Landscapes by discriminant', entries:[
-        ['Definite forms and wells', T`For $D<0$, a positive definite form has $f(v)>0$ for every nonzero $v$. A negative definite form has $f(v)<0$ there. For a positive form, descent ends at the <em>well</em>, a vertex or a level edge. One of the faces touching it carries the smallest value the form takes on nonzero vectors in $\mathbb Z^2$. For a negative form, take the well of $-f$ to find the values closest to zero. <a href="#/proofs/wells">Visit a well.</a>`],
-        ['Indefinite forms and rivers', T`An indefinite form takes both positive and negative values. When $D>0$ is nonsquare, every face has one of these two signs. The <em>river</em> follows the edges separating them. It runs forever in both directions, with repeating labels. <a href="#/proofs/rivers">Follow a river.</a>`],
-        ['Semidefinite forms and lakes', T`A positive semidefinite form takes only nonnegative values, and a negative semidefinite form takes only nonpositive values. When $D=0$ and the form is nonzero, its zeros lie on one line. That line gives one <em>lake</em>, a face labeled zero. For the zero form every face is a lake. <a href="#/proofs/semidefinite">Walk along a lake.</a>`],
-        ['Reducible forms and two lakes', T`When $D$ is a positive square, the form factors into two distinct rational linear factors. The signs $+,-,0$ record its values on nonzero vectors. Each factor vanishes on its own line, giving two lakes joined by a finite river. The river has length zero if the lakes touch. <a href="#/proofs/reducible">Trace the river between two lakes.</a>`],
+        ['Definite forms and wells', T`A form is positive definite if $f(v)>0$ for every nonzero real vector $v$, and negative definite if $f(v)<0$ for every such vector. By the <a href="#/proofs/definiteness?mode=proof">discriminant criterion</a>, these are exactly the forms with $D<0$, and the sign of $a=f(1,0)$ distinguishes the two. For a positive definite form, descent ends at a <a href="#/proofs/wells">well</a>, a vertex or a level edge. A face touching it carries the least value on nonzero integer vectors. For a negative definite form, the well of $-f$ gives the values closest to zero.`],
+        ['Indefinite forms and rivers', T`An <a href="#/proofs/indefinite-discriminant">indefinite form</a> takes both positive and negative values, exactly when $D>0$. If $D$ is nonsquare, every face has one of these two signs. The <em>river</em> follows the edges separating them. It runs forever in both directions, with repeating labels. <a href="#/proofs/rivers">Follow a river.</a>`],
+        ['Semidefinite forms and lakes', T`A positive <a href="#/proofs/semidefinite-discriminant">semidefinite form</a> takes only nonnegative values, and a negative semidefinite form takes only nonpositive values. When $D=0$ and the form is nonzero, its zeros lie on one line. That line gives one <em>lake</em>, a face labeled zero. For the zero form every face is a lake. <a href="#/proofs/semidefinite">Read the form at its lake.</a>`],
+        ['Reducible forms and two lakes', T`When $D$ is a positive square, the form has <a href="#/proofs/reducibility">two distinct rational linear factors</a> and takes all three signs $+,-,0$ on nonzero integer vectors. Each factor vanishes on its own line, giving two lakes joined by a finite river. The river has length zero if the lakes touch. <a href="#/proofs/reducible">Trace the river between two lakes.</a>`],
       ]},
     ],
     frames:()=>[
@@ -73,7 +73,7 @@ export const foundations: Lesson[] = [
           &=(\det M)^2\det A_f=\det A_f,\\[3pt]
           D(g)&=-4\det A_g\\
           &=-4\det A_f=D(f).
-        \end{aligned}`,focus:diagonalBasis,select:vertex(diagonalBasis),compareInBasis:diagonalBasis,showDiscriminant:true},
+        \end{aligned}`,focus:diagonalBasis,select:vertex(diagonalBasis),compareInBasis:diagonalBasis,expandDiscriminant:true},
     ]},
   {slug:'faces',title:'Primitive vectors and lax bases',form:squares,accepts:()=>true,
     bigIdea:[

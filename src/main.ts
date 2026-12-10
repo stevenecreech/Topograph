@@ -12,6 +12,7 @@ import { basisAtFace, radialLayout } from './topograph/radial-layout'
 import { renderStudy } from './study/router'
 import './study/study.css'
 import { renderRadial } from './topograph/radial'
+import { renderFigureLegend } from './topograph/legend'
 import { basisForEdge, edgeDiagramLabels } from './topograph/edge-notation'
 import { figureCaption } from './topograph/caption'
 import { showSelection } from './inspector'
@@ -142,6 +143,7 @@ function renderFigure() {
   const world = renderRadial(svg, { form, focus, depth, labels, selected:selection, onSelect:inspect,
     valueLabels:namedBasis && edgeDiagramLabels(form,namedBasis) })
   camera.setWorld(world)
+  renderFigureLegend(find('#legend'), world)
   camera.setCamera(state.camera)
 }
 
@@ -181,19 +183,6 @@ function render(formChanged = true) {
   find('#form-data').textContent = common === 1n ? 'Primitive form · content 1' : 'Imprimitive form · content ' + common
   const water = type === 'split' || type === 'semidefinite' || type === 'zero'
   find('#find-landmark').textContent = definite ? 'Inspect the well' : water ? 'Find a lake' : 'Find the river'
-  // A split form such as xy has adjacent zero faces and no mixed-sign edges.
-  const hasRiver = type === 'indefinite nonsquare' || (type === 'split' && discriminant(form) !== common * common)
-  const keys = [['edge','Edge']]
-  if (definite) keys.push(['well','Well'])
-  if (hasRiver) keys.push(['river','River'])
-  if (water) keys.push(['lake','Lake'])
-  find('#legend').replaceChildren(...keys.map(([kind, text]) => {
-    const label = document.createElement('span')
-    const mark = document.createElement('i')
-    mark.className = 'key-' + kind
-    label.append(mark, text)
-    return label
-  }))
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-example]')) {
     button.setAttribute('aria-pressed', String(button.dataset.example === form.join()))
   }

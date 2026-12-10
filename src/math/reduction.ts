@@ -213,33 +213,30 @@ export function isAmbiguous(f: Form): boolean {
   return compareForms(reduceForm(f).form, reduceForm(transform(f, REFLECT)).form) === 0
 }
 
-function definiteClasses(d: bigint): Form[] {
-  const result: Form[] = []
+/** Integral candidates at a well, grouped by its smallest face value. */
+export function enumerateWells(d: bigint) {
+  const rows = []
   for (let a = 1n; 3n * a * a <= -d; a++) {
-    for (let b = -a + 1n; b <= a; b++) {
-      const numerator = b * b - d
+    const candidates: { m: bigint; c: bigint; forms: Form[] }[] = []
+    for (let m = 0n; m <= a; m++) {
+      const numerator = m * m - d
       if (numerator % (4n * a) !== 0n) continue
       const c = numerator / (4n * a)
-      if (c < a || (c === a && b < 0n)) continue
-      const f: Form = [a, b, c]
-      if (content(f) === 1n) result.push(f)
+      const positive: Form = [a, m, c]
+      const forms: Form[] = []
+      if (c >= a && content(positive) === 1n) {
+        forms.push(positive)
+        if (m > 0n && m < a && a < c) forms.push([a, -m, c])
+      }
+      candidates.push({ m, c, forms })
     }
+    rows.push({ a, candidates })
   }
-  return result
+  return rows
 }
 
-function riverClasses(d: bigint): Form[] {
-  const seen = new Set<string>()
-  const result: Form[] = []
-  function record(f: Form) {
-    if (content(f) !== 1n || seen.has(f.toString())) return
-    let best = f
-    for (const edge of walkCycle({ form: f, matrix: ID }).edges) {
-      seen.add(edge.form.toString())
-      if (compareForms(edge.form, best) < 0) best = edge.form
-    }
-    result.push(best)
-  }
+/** Primitive oriented river edges before grouping them into periods (positive nonsquare D). */
+export function* primitiveRiverForms(d: bigint): Generator<Form> {
   const bound = sqrtFloor(d)
   for (let b = -bound; b <= bound; b++) {
     const numerator = d - b * b
@@ -248,9 +245,25 @@ function riverClasses(d: bigint): Form[] {
     for (let k = 1n; k * k <= product; k++) {
       if (product % k !== 0n) continue
       const other = product / k
-      record([k, b, -other])
-      if (other !== k) record([other, b, -k])
+      const f: Form = [k, b, -other]
+      if (content(f) !== 1n) continue
+      yield f
+      if (other !== k) yield [other, b, -k]
     }
+  }
+}
+
+function riverClasses(d: bigint): Form[] {
+  const seen = new Set<string>()
+  const result: Form[] = []
+  for (const f of primitiveRiverForms(d)) {
+    if (seen.has(f.toString())) continue
+    let best = f
+    for (const edge of walkCycle({ form: f, matrix: ID }).edges) {
+      seen.add(edge.form.toString())
+      if (compareForms(edge.form, best) < 0) best = edge.form
+    }
+    result.push(best)
   }
   return result.sort(compareForms)
 }
@@ -259,7 +272,7 @@ function riverClasses(d: bigint): Form[] {
 export function enumerateClasses(d: bigint): Form[] {
   if (d === 0n) throw new RangeError('The class number of a quadratic order requires a nonzero discriminant.')
   if (mod(d, 4n) > 1n) return []
-  if (d < 0n) return definiteClasses(d)
+  if (d < 0n) return enumerateWells(d).flatMap(row => row.candidates.flatMap(candidate => candidate.forms)).sort(compareForms)
   if (!isSquare(d)) return riverClasses(d)
   const root = sqrtFloor(d)
   const split: Form[] = []
@@ -267,6 +280,20 @@ export function enumerateClasses(d: bigint): Form[] {
     if (gcd(a, root) === 1n) split.push([a, root, 0n])
   }
   return split
+}
+
+/** Orbits of reflection on a complete list of primitive proper representatives. */
+export function groupReflectedClasses(classes: readonly Form[]): Form[][] {
+  const groups: Form[][] = []
+  const seen = new Set<string>()
+  for (const f of classes) {
+    if (seen.has(f.toString())) continue
+    const mirror = reduceForm(transform(f, REFLECT)).form
+    seen.add(f.toString())
+    seen.add(mirror.toString())
+    groups.push(compareForms(f, mirror) === 0 ? [f] : [f, mirror])
+  }
+  return groups
 }
 
 /** Narrow and ordinary ideal class numbers of a quadratic number-field order. */

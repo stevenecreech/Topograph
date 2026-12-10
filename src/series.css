@@ -23,7 +23,13 @@
   --red: light-dark(#c1121f, #ff8891);
   --button-ink: light-dark(#ffffff, #201013);
   --blue: light-dark(#0b4f8a, #85bde9);
-  --water: light-dark(#bfe3ee, #23495b);
+  --water: light-dark(#c7e4fa, #213f59);
+  --shore: light-dark(#00646b, #7ddadc);
+  --face-positive: light-dark(#f8f1df, #2a271e);
+  --face-negative: light-dark(#e8def1, #362e43);
+  --well: light-dark(#764700, #ffe298);
+  --well-fill: light-dark(#ffbf35, #fabb37);
+  --diagram-mark: light-dark(#13654b, #7cd9ad);
   --field: light-dark(#fcfbf9, #14191e);
   --rule: light-dark(#d7d8d7, #393e44);
   --field-rule: light-dark(#c7c9cc, #49515b);

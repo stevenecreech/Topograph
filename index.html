@@ -44,14 +44,15 @@
         </div>
         <figure class="plate" aria-label="Interactive radial topograph">
           <div class="plate-head">
-            <div><span class="micro">Quadratic form</span><div id="plate-form"></div></div>
-            <div class="plate-type"><span class="micro" id="form-type"></span><span id="plate-discriminant"></span></div>
+            <div><span class="micro">Quadratic form</span><div id="plate-form"></div>
+              <span class="form-discriminant">Discriminant <span id="plate-discriminant"></span></span></div>
+            <div class="plate-type"><span class="micro" id="form-type"></span></div>
           </div>
           <div class="graph-window">
             <svg id="figure" role="group" aria-label="Interactive radial topograph" aria-describedby="gestures" tabindex="0" viewBox="-430 -235 860 470"></svg>
           </div>
           <div class="plate-bottom">
-            <div class="legend" aria-label="Figure legend" id="legend"></div>
+            <div class="legend" role="group" aria-label="Diagram key" id="legend"></div>
             <div class="camera-controls" aria-label="Graph view">
               <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
               <output id="zoom-percent" aria-label="Zoom level">100%</output>

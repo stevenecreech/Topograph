@@ -2,13 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { renderToString } from 'katex'
 import { presets } from '../src/explorer-state'
 import { apply, det, discriminant, evaluate, ID, inverse, mul, transform, type Form, type Mat } from '../src/math/core'
-import { faces, laxVector, vertexKey } from '../src/math/topology'
+import { edgeAt, faces, laxVector, vertexKey } from '../src/math/topology'
 import { reduceForm } from '../src/math/reduction'
 import { basisAtFace, radialLayout, radialValues } from '../src/topograph/radial-layout'
-import { landscapeWalk, pathMarks } from '../src/study/common'
+import { inlineTeX, landscapeWalk, pathMarks, renderInlineMath } from '../src/study/common'
 import { lessons } from '../src/study/lessons'
+import { compareTopographs } from '../src/study/equivalence-tool'
 import { readingDiagrams, readingExtent } from '../src/study/reading-figures'
 import { basisForEdge, edgeDiagramLabels, edgeValues } from '../src/topograph/edge-notation'
+
+function expectTypesetParagraph(paragraph: string) {
+  // KaTeX preserves the source TeX in a MathML annotation for copying.
+  const markup = renderInlineMath(paragraph).replace(/<annotation\b[^>]*>[\s\S]*?<\/annotation>/g, '')
+  expect(markup, paragraph).not.toMatch(/[$\\]/)
+}
 
 describe('growing a picture from a selected face', () => {
   it('keeps the clicked face at the new root and propagates exact values beyond the old frontier', () => {
@@ -40,6 +47,14 @@ describe('growing a picture from a selected face', () => {
 })
 
 describe('illustrated proofs', () => {
+  it('keeps adjacent punctuation with inline math in authored and calculated prose', () => {
+    const markup = 'Use ($v$), then <em>evaluate</em> ' + inlineTeX('a+b=c') + '.'
+    expect(renderInlineMath(markup)).toBe(
+      'Use ' + renderToString(String.raw`\text{(}v\text{),}`) +
+      ' then <em>evaluate</em> ' + renderToString(String.raw`a+b=c\text{.}`),
+    )
+  })
+
   it('reads C to D in the same signed basis in the lesson, reflected panels, and explorer', () => {
     for (const form of [[2n,-3n,5n],[0n,0n,0n],[1n,2n,-1n]] as const) {
       const [original,reflected] = readingDiagrams(form,{title:'',text:'',tex:'',
@@ -67,10 +82,8 @@ describe('illustrated proofs', () => {
       for (const form of forms) for (const parameter of parameters) {
         for (const frame of [...lesson.frames(form,parameter), ...(lesson.proof?.(form) ?? [])]) {
           expect(renderToString(frame.tex)).toContain('class="katex"')
-          for (const paragraph of [frame.text,...(frame.detail?.paragraphs ?? [])]) {
-            for (const [,tex] of paragraph.matchAll(/\$([^$]+)\$/g)) {
-              expect(renderToString(tex)).toContain('class="katex"')
-            }
+          for (const paragraph of [...frame.text.split('\n\n'), ...(frame.detail?.paragraphs ?? [])]) {
+            expectTypesetParagraph(paragraph)
           }
           const diagrams = readingDiagrams(form,frame,lesson.labelHomeEdge)
           for (const diagram of diagrams) {
@@ -104,11 +117,42 @@ describe('illustrated proofs', () => {
     for (const lesson of lessons) {
       const prose = [...lesson.bigIdea, ...(lesson.definitions ?? []).flatMap(group => group.entries.map(([, meaning]) => meaning))]
       if (lesson.result) prose.push(lesson.result.statement)
-      for (const paragraph of prose) {
-        for (const [, tex] of paragraph.matchAll(/\$([^$]+)\$/g)) {
-          expect(renderToString(tex)).toContain('class="katex"')
-        }
+      for (const paragraph of prose) expectTypesetParagraph(paragraph)
+    }
+  })
+
+  it('reads each Chapter 13 arrow from the marked face, including a largest face below the sum and a level edge', () => {
+    const chapter = lessons.find(lesson => lesson.slug === 'vertex-rule')!
+    for (const form of [[2n,-1n,3n],[1n,0n,1n],[1n,1n,1n],[1n,0n,-2n]] as const) {
+      for (const frame of chapter.frames(form,0)) {
+        const selected = frame.select
+        if (selected?.kind !== 'edge') throw new Error('Expected the edge opposite the marked face')
+        const { arrow, endFaces } = edgeAt(form,selected.basis,selected.side)
+        expect(frame.marks).toEqual([{kind:'face',vector:endFaces[0]}])
+        const faceName = ['A','B','D'][selected.side]
+        const direction = arrow === 'none' ? 'has no arrow' :
+          (arrow === 'in' ? 'points toward ' : 'points away from ') + inlineTeX(faceName)
+        expect(frame.text).toContain(direction)
       }
+    }
+  })
+
+  it('labels the two smallest well faces A and B and reads t outward from C in Chapter 18', () => {
+    const chapter = lessons.find(lesson => lesson.slug === 'discriminant')!
+    for (const [form,expected] of [
+      [[2n,2n,3n],[2n,3n,3n,2n]],
+      [[1n,0n,5n],[1n,5n,6n,0n]],
+      [[1n,1n,1n],[1n,1n,1n,1n]],
+      [transform([2n,-1n,5n],[1n,3n,0n,1n]),[2n,5n,6n,1n]],
+    ] as const) {
+      const frame = chapter.frames(form,0)[0]
+      if (!frame.labelBasis || frame.select?.kind !== 'edge') throw new Error('Expected a labeled well edge')
+      const {A,B,C,t} = edgeValues(transform(form,frame.labelBasis))
+      expect([A,B,C,t]).toEqual(expected)
+      const {endFaces,sideFaces,signedLabel} = edgeAt(form,frame.select.basis,frame.select.side)
+      expect(evaluate(form,endFaces[0])).toBe(C)
+      expect(signedLabel).toBe(t)
+      expect(frame.marks).toEqual(expect.arrayContaining(sideFaces.map(vector=>({kind:'face',vector}))))
     }
   })
 
@@ -243,6 +287,38 @@ describe('illustrated proofs', () => {
       expect(transform(form,end)).toEqual(reduceForm([1n,0n,-2n]).form)
       expect(walk.path[0]).toEqual(ID)
     }
+  })
+
+  it('joins both home walks at the same feature under the actual matrix witness', () => {
+    const pairs: [Form,Form][] = [
+      [[1n,4n,5n],[2n,6n,5n]], [[2n,1n,3n],[2n,-1n,3n]],
+      [[2n,4n,2n],[2n,0n,0n]], [[-2n,-4n,-2n],[-2n,0n,0n]],
+      [[3n,16n,21n],[1n,2n,0n]], [[0n,-3n,0n],[0n,3n,0n]],
+      [[1n,4n,2n],[1n,0n,-2n]], [[0n,0n,0n],[0n,0n,0n]],
+    ]
+    for (const [f,g] of pairs) {
+      const {legs,match,meeting,last}=compareTopographs(f,g)
+      const M=match.matrix!
+      expect(transform(f,M)).toEqual(g)
+      const [left,right]=legs
+      expect(transform(f,left.basis)).toEqual(transform(g,right.basis))
+      expect(last-meeting).toBe(right.path.length-1)
+      for (const leg of legs) {
+        expect(vertexKey(leg.path[0])).toBe(vertexKey(ID))
+        expect(pathMarks(leg.path)).toHaveLength(leg.path.length-1)
+        expect(leg.simplest).toEqual(reduceForm(leg.form).form)
+      }
+      const vectors=(leg:typeof left)=>{
+        const s=leg.feature
+        return s.kind==='face'?[s.vector]:faces(s.basis).filter((_,i)=>s.kind==='vertex'||i!==s.side)
+      }
+      expect(vectors(right).map(v=>laxVector(apply(M,v)).join()).sort()).toEqual(vectors(left).map(v=>v.join()).sort())
+    }
+    const split=compareTopographs([3n,16n,21n],[1n,2n,0n])
+    expect(split.legs[0].simplest).toEqual([1n,2n,0n])
+    const different=compareTopographs([1n,0n,5n],[2n,2n,3n])
+    expect(different.match.kind).toBe('none')
+    expect(different.legs[0].simplest).not.toEqual(different.legs[1].simplest)
   })
 
   it('walks by adjacent vertices all the way to a zero face of a split form', () => {

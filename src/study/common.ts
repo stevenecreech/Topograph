@@ -1,14 +1,36 @@
 import katex from 'katex'
 import { defaultState, formTeX, toHash, type Selection } from '../explorer-state'
-import { abs, discriminant, ID, inverse, transform, type Form, type Mat, type Vec } from '../math/core'
-import { crossEdge, descend, faces, SIDES, vertexKey } from '../math/topology'
+import { abs, det, discriminant, ID, inverse, mul, transform, type Form, type Mat, type Vec } from '../math/core'
+import { crossEdge, descend, faces, laxVector, SIDES, vertexKey } from '../math/topology'
 import { reduceForm } from '../math/reduction'
 import { basisAtFace } from '../topograph/radial-layout'
-import { renderRadial } from '../topograph/radial'
 
 export const math = (tex: string) => katex.renderToString(tex)
-export const polynomial = (f: Form) => math(formTeX(f))
-export const triple = (f: Form) => math(`[${f.join(',\\,')}]`)
+// Compose tool prose with the same inline TeX delimiters as the reading chapters.
+export const inlineTeX = (tex: string) => '$' + tex + '$'
+export const polynomial = (f: Form) => inlineTeX(formTeX(f))
+export const triple = (f: Form) => inlineTeX(`[${f.join(',\\,')}]`)
+
+export function diagramForm(form: Form, symbol?: 'f'|'g', expandDiscriminant = false) {
+  const equation = (symbol ? symbol+'(x,y)=' : '') + formTeX(form)
+  let label = symbol ? `D(${symbol})=` : 'D='
+  if (expandDiscriminant) {
+    const [a,b,c] = form.map(n => n<0n ? `(${n})` : String(n))
+    label += `${b}^2-4\\cdot${a}\\cdot${c}=`
+  }
+  return `<span class="diagram-form">${inlineTeX(equation)}<span class="form-discriminant">Discriminant ${inlineTeX(label+discriminant(form))}</span></span>`
+}
+
+export function renderInlineMath(text: string) {
+  // Typeset adjacent punctuation with the end of the formula. KaTeX can still
+  // break a long expression at its internal operators.
+  return text.replace(/([([“‘]*)\$([^$]+)\$([.,;:!?)\]…’”]*)/g,
+    (_, opening: string, tex: string, closing: string) => {
+      const before = opening ? `\\text{${opening}}` : ''
+      const after = closing ? `\\text{${closing}}` : ''
+      return math(before + tex + after)
+    })
+}
 export const signed = (n: bigint) => String(n).replace('-', '−')
 export function explorer(f: Form, focus: Mat = ID, selection: Selection | null = null, depth?: number) {
   const state = defaultState('explore')
@@ -16,18 +38,6 @@ export function explorer(f: Form, focus: Mat = ID, selection: Selection | null =
 }
 export function faceLink(f:Form, v:Vec) {
   return explorer(f,basisAtFace(v),{kind:'face',vector:v})+'&center=face'
-}
-
-export function plate(host: Element, form: Form, focus: Mat = ID, selected: Selection | null = null,
-                      highlights: Selection[] = [], depth = 2) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg')
-  svg.setAttribute('viewBox','-395 -210 790 420')
-  svg.classList.add('study-graph')
-  host.replaceChildren(svg)
-  const world = renderRadial(svg,{ form,focus,selected,highlights,depth,labels:true,onSelect(s) {
-    location.hash = s.kind === 'face' ? faceLink(form,s.vector) : explorer(form,s.basis,s)
-  } })
-  return { svg, world }
 }
 
 export function pathMarks(path: Mat[]): Selection[] {
@@ -58,24 +68,24 @@ export function markAt(f:Form,basis:Mat): Selection {
   return {kind:'vertex',basis}
 }
 
-export function landscapeWalk(f:Form) {
-  const descent = descend(f)
-  const path = [...descent.path]
-  let mark = descent.landmark
-  if (discriminant(f) > 0n) {
-    const target = reduceForm(f).matrix
-    // [1,-1,1] has its unique simple well at the identity vertex. Moving
-    // that well to target lets descent trace the intervening tree edges,
-    // even when two reductions enter the river at different vertices.
-    const guide = transform([1n,-1n,1n],inverse(target))
-    const alignment = descend(guide,descent.basis)
-    const [, ...shoreOrRiver] = alignment.path
-    path.push(...shoreOrRiver)
-    if (path.length > 1) path[path.length-1] = target
-    else if (target.join() !== ID.join()) path.push(target)
-    mark = descend(f,target).landmark
-  }
-  return {path, mark, name:landmarkName(f,mark)}
+export function landscapeWalk(f:Form, basis:Mat = reduceForm(f).matrix) {
+  // A reduced definite basis gives a well edge or an edge incident to the well.
+  // Pick the well vertex in reduced coordinates, identically for both forms.
+  const at = discriminant(f)<0n ? mul(basis,descend(transform(f,basis)).basis) : basis
+  // Swapping columns preserves a reflected lax superbase in the oriented drawing.
+  const target:Mat = det(at)>0n ? at : [at[1],at[0],at[3],at[2]]
+  // The guide has its unique well at target. Its descent visits the adjacent
+  // vertices from home, including every turn along a shore or river.
+  const guide = transform([1n,-1n,1n],inverse(target))
+  const path = [...descend(guide).path]
+  path[path.length-1] = target
+  const mark = descend(f,target).landmark
+  let feature:Selection
+  if (mark.kind==='lake') feature={kind:'face',vector:laxVector([basis[1],basis[3]])}
+  else if (mark.kind==='river') feature={kind:'edge',basis:target,side:2}
+  else if (mark.kind==='double-well') feature={kind:'edge',basis:target,side:mark.edge}
+  else feature={kind:'vertex',basis:target}
+  return {path, mark, feature, name:landmarkName(f,mark)}
 }
 
 export function integer(text:string, name:string, bound:bigint) {

@@ -10,7 +10,8 @@ Build a static teaching site for Conway’s topograph in six reviewable mileston
 | `#/explore` | Change the form, inspect faces, edges and superbases, move the focus, and compare radial, river and Farey disk layouts. |
 | `#/proofs/:chapter` | Read the illustrated course, step through a proof or worked example, and follow the highlighted faces and edges. |
 | `#/representations` | Locate primitive faces and imprimitive representations, browse values through a bound, and compare with a discriminant. |
-| `#/equivalence` | Compare reduction paths, test both orientations, and inspect the change of basis. |
+| `#/equivalence` | Follow the two home vertices through a shared feature, inspect the change of basis, and explore each diagram independently. |
+| `#/simplest` | Find a proper representative for one form and its determinant-one change of basis. |
 | `#/pell` | Walk a river period, read its turns, and verify its Pell solution and automorph. |
 | `#/class` | Enumerate primitive classes and inspect their wells or river cycles. |
 | `#/primes` | Group the classes of discriminant −4n by local conditions and trace a prime to a representing face. |
@@ -64,6 +65,6 @@ Copy the address after changing the form, focus, depth, labels, selection, or ca
 
 ## Read and calculate
 
-**Read** opens a question-led preface and 30 short illustrated chapters. The course goes from forms and lattice bases through local rules and reduction to rivers, Pell’s equation, and primes of the form x² + ny². The rule chapters have shareable proof and example modes. **Tools** compares two forms, tests representation by a given form, enumerates primitive classes at a discriminant, and classifies primes represented by forms of discriminant −4n. Each proof step, pair of forms, target integer, and class page has a shareable URL. The tools accept coefficient magnitudes through 1,000, discriminant magnitudes through 5,000, and target magnitudes through 10,000.
+**Read** opens a question-led preface and 30 short illustrated chapters. The course goes from forms and lattice bases through local rules and reduction to rivers, Pell’s equation, and primes of the form x² + ny². The rule chapters have shareable proof and example modes. **Tools** compares two forms, reduces a single form to its simplest representative, tests representation by a given form, enumerates primitive classes at a discriminant, and classifies primes represented by forms of discriminant −4n. Each proof step, pair of forms, target integer, and class page has a shareable URL. The tools accept coefficient magnitudes through 1,000, discriminant magnitudes through 5,000, and target magnitudes through 10,000.
 
 The [style guide for authors](docs/STYLE_GUIDE.md) documents the shared appearance controls, palettes, typography, and mathematical notation.

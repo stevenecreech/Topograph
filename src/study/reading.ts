@@ -1,11 +1,7 @@
 import { presets, parseForm, formText } from '../explorer-state'
 import { lessons, type Lesson } from './lessons'
-import { math, pager } from './common'
+import { math, pager, renderInlineMath } from './common'
 import { renderReadingFigures } from './reading-figures'
-
-function inlineMath(text: string) {
-  return text.replace(/\$([^$]+)\$/g, (_, tex: string) => math(tex))
-}
 
 function chapterLink(chapter: Lesson | undefined, direction: 'prev' | 'next') {
   if (!chapter) return ''
@@ -40,17 +36,17 @@ export function reading(root:HTMLElement, slug:string, params:URLSearchParams) {
     if(lesson.proof)p.set('mode',activity)
     return '#/proofs/'+lesson.slug+'?'+p
   }
-  const paragraphs = (parts: readonly string[]) => parts.map(p => `<p>${inlineMath(p)}</p>`).join('')
+  const paragraphs = (parts: readonly string[]) => parts.map(p => `<p>${renderInlineMath(p)}</p>`).join('')
   const overview = paragraphs(lesson.bigIdea)
   const detail = s.detail ? `<details class="frame-detail"><summary>${s.detail.title}</summary>
     ${paragraphs(s.detail.paragraphs)}</details>` : ''
   const result = lesson.result ? `<div class="chapter-result"><h3>${lesson.result.title}</h3>
-    ${lesson.result.figure ?? ''}<p>${inlineMath(lesson.result.statement)}</p></div>` : ''
+    ${lesson.result.figure ?? ''}<p>${renderInlineMath(lesson.result.statement)}</p></div>` : ''
   const glossaryOpen = root.querySelector('.preface-definitions[open]') !== null
   const glossary = lesson.definitions ? `<details class="preface-definitions" ${glossaryOpen ? 'open' : ''}>
     <summary>Definitions and notation</summary>
     ${lesson.definitions.map(group => `<section><h3>${group.title}</h3>
-      <dl>${group.entries.map(([term, meaning]) => `<div><dt>${term}</dt><dd>${inlineMath(meaning)}</dd></div>`).join('')}</dl></section>`).join('')}
+      <dl>${group.entries.map(([term, meaning]) => `<div><dt>${term}</dt><dd>${renderInlineMath(meaning)}</dd></div>`).join('')}</dl></section>`).join('')}
   </details>` : ''
   const chapterNav = `<nav class="chapter-nav" aria-label="Chapter navigation">
     ${chapterLink(lessons[index-1],'prev')}${chapterLink(lessons[index+1],'next')}</nav>`

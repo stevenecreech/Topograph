@@ -27,7 +27,7 @@
 .reading-diagrams { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:.85rem; }
 .reading-panel { min-width:0; display:flex; flex-direction:column; }
 .reading-panel .study-plate-head { flex:1; }
-.reading-discriminant { display:block; margin-top:.2rem; font-size:.9rem; }
+.diagram-form { min-width:0; max-width:100%; }
 .reading-panel .study-graph { cursor:grab; }
 .reading-panel .study-graph.is-panning { cursor:grabbing; }
 .reading-recenter { align-self:flex-end; margin-top:.4rem; }
@@ -97,6 +97,34 @@
 .class-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); }
 .class-grid figure,.paired-plates figure,.results-grid figure { min-width:0; }
 .class-grid figcaption,.paired-plates figcaption { overflow-x:auto; }
+.tool-graph { cursor:grab; }
+.tool-graph.is-panning { cursor:grabbing; }
+.tool-figure-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem; padding:.35rem .5rem; border:1px solid var(--field-rule); border-top:0; }
+.tool-figure-controls button:not(.primary-action) { padding:.2rem .55rem; min-height:2.2rem; }
+.tool-figure-controls [data-scale] { min-width:3rem; text-align:center; font-variant-numeric:tabular-nums; }
+.tool-figure-controls [data-scale],.tool-figure-controls a,.comparison-walk a { font-size:.84rem; }
+.tool-figure-controls a { margin-inline-start:auto; }
+.comparison-plates { row-gap:.55rem; }
+.comparison-plates > .figure-guide { grid-column:1 / -1; }
+.comparison-plates .figure-guide .calc-hint { margin:0; }
+.study .legend { margin-top:.4rem; }
+.class-count-proof { margin-bottom:1.4rem; }
+.class-calculation { padding:.5rem 0; border-top:1px solid var(--rule); }
+.class-calculation summary { font-weight:550; }
+.class-calculation p { max-width:78ch; margin:.65rem 0; }
+.class-table-wrap { max-width:100%; overflow-x:auto; }
+.class-calculation table { border-collapse:collapse; font-size:.91rem; font-variant-numeric:tabular-nums; }
+.class-calculation caption { text-align:start; font-weight:550; padding:.45rem 0; }
+.class-calculation th,.class-calculation td { text-align:start; vertical-align:top; padding:.35rem .8rem .35rem 0; border-bottom:1px solid var(--rule); }
+.class-calculation th { font-weight:550; }
+.river-cycles { padding-left:1.7rem; font-size:.92rem; }
+.river-cycles li + li { margin-top:.45rem; }
+.cycle-form { white-space:nowrap; }
+.comparison-details { min-width:0; overflow-x:auto; color:var(--muted); font-size:.94rem; }
+.comparison-details p + p { margin-top:.35rem; }
+.comparison-details strong { color:var(--ink); margin-inline-end:.3rem; }
+.comparison-detail-name { display:none; }
+.comparison-walk { margin-top:1rem; }
 .reason { margin-top:1rem; max-width:84ch; color:var(--muted); overflow-x:auto; }
 .reason h3 { color:var(--ink); }
 .results-grid .reason { margin:0; }
@@ -129,6 +157,7 @@
   .preface-definitions dl { grid-template-columns:minmax(0,1fr); }
   .prime-genus { grid-template-columns:minmax(0,1fr); }
   .paired-plates,.class-grid { grid-template-columns:minmax(0,1fr); }
+  .comparison-detail-name { display:inline; }
   .guide-heading a { display:inline-block; margin-top:.55rem; }
   .calc-form label { width:100%; }
   .tool-tabs { gap:.15rem 1rem; }

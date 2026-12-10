@@ -13,16 +13,16 @@ export interface Frame {
   /** Draw a second panel for g = f ∘ M, with all marked objects in the new coordinates. */
   compareInBasis?: Mat
   /** Draw another form with its own markings when no change of basis is given. */
-  compareWith?: {form:Form; marks:Selection[]}
+  compareWith?: {form:Form; marks:Selection[]; select?:Selection; labelBasis?:Mat}
   detail?: {title:string; paragraphs:readonly string[]}
-  showDiscriminant?: boolean
+  expandDiscriminant?: boolean
   labelBasis?: Mat
 }
 export interface Lesson {
   slug:string; title:string; form:Form
   bigIdea: readonly string[]
   result?: { title: string; statement: string; figure?: string }
-  labelHomeEdge?: boolean
+  labelHomeEdge?: boolean | 'faces'
   definitions?: readonly {
     title: string
     entries: readonly (readonly [term:string, meaning:string])[]

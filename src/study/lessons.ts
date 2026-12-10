@@ -1,12 +1,17 @@
 import { discriminant, ID, transform, type Mat, type Vec } from '../math/core'
-import { boundaryAt, crossEdge, descend, faces, vertexRule } from '../math/topology'
+import { boundaryAt, crossEdge, descend, faces, SIDES, vertexRule } from '../math/topology'
 import { formTeX } from '../explorer-state'
-import { markAt, pathMarks } from './common'
+import { basisForEdge, edgeValues } from '../topograph/edge-notation'
+import { inlineTeX, markAt, pathMarks } from './common'
 import { foundations } from './foundations'
 import { applications } from './applications'
+import { wellBounds } from './well-bounds'
 import { T, squares, hex, face, edge, vertex, positive, type Lesson } from './lesson'
 
 export type { Lesson } from './lesson'
+
+// Both reduced representatives in the class-number example have A and B on the home edge.
+const homeWellEdge = {labelBasis:ID, select:edge(), marks:[face([1n,0n]),face([0n,1n])]}
 
 export const lessons: Lesson[] = [
   ...foundations,
@@ -29,95 +34,139 @@ export const lessons: Lesson[] = [
         const focus:Mat=[1n,n,0n,1n]
         return {title:['Choose a neighboring column','Take one boundary step','Compare consecutive signed labels'][i],
           text:['Every column forming a determinant-one basis with v differs from w by an integral multiple of v. Identification up to sign also covers determinant minus one.',
-          'Expand the quadratic form at w + nv. The constant, linear and quadratic terms give the entire sequence of neighboring face values.',
+          'Expand the quadratic form at $w+nv$. The constant, linear and quadratic terms give the entire sequence of neighboring face values.',
           'Compare the signed edge labels at the first and second steps. Their difference is twice the value on the fixed face. <a href="#/proofs/lake-shore">See what happens when the fixed face is a lake.</a>'][i],
           tex:[T`f(w)=B=${neighbor.value}`, T`f(w+v)=A+B+t=${neighbor.value}`,
             T`t_2=t+4A=${neighbor.signedLabel},\quad t_2-t_1=2A=${2n*f[0]}`][i],
           focus,labelBasis:ID,select:face(v),marks:[face(neighbor.vector)]}
       })
     }},
-  {slug:'vertex-rule',title:'Three values determine the arrows',form:hex,accepts:()=>true,labelHomeEdge:true,
+  {slug:'vertex-rule',title:'Three values determine the arrows',form:hex,accepts:()=>true,labelHomeEdge:'faces',
     bigIdea:[
-      T`An edge arrow points toward the larger of its two end values. The sign of an outward step tells you how to draw the arrow. A positive step points away from the vertex, a negative one points back, and zero gives a level edge.`,
+      T`Three faces meet at a vertex. Pick one, say $D$. Its opposite edge starts at that vertex and runs between the other two faces, $A$ and $B$. To read the arrow, compare $D$ with their sum.`,
+      T`For example, in the <a href="#/proofs/vertex-rule?f=2,-1,3&amp;step=1">triad $(2,3,4)$</a>, the face of value $4$ is the largest of the three. Its arrow points away because $4<2+3$.`,
     ],
     result:{
-      title:'Proposition',
-      statement:T`At the vertex with faces $A,B,D$, the signed step outward across the edge opposite $D$ is $t_D=A+B-D$. It equals $-t$ because the outward direction here runs from $D$ to $C$. The other outward steps are $t_A=B+D-A$ and $t_B=A+D-B$.`,
+      title:'Proposition (the arrow opposite a face)',
+      statement:T`If $D>A+B$, the arrow on the opposite edge points toward face $D$. If $D<A+B$, it points away from $D$. If $D=A+B$, the edge has no arrow. The same rule applies whichever face you pick.`,
     },
     proof:()=>[
-      {title:'Look out from the sum face',text:T`Cross from $D$ toward $C$. Halfway between their values lies $A+B$. Subtract $D$ from this midpoint to get the signed outward step.`,tex:T`t_D=A+B-D=-t,\qquad C=D+2t_D`,select:edge()},
-      {title:'Rotate the calculation around the vertex',text:'For each edge, add the side values and subtract the face you are leaving. A positive result points out of the vertex, a negative result points in, and zero leaves the edge level.',tex:T`\begin{aligned}t_A&=B+D-A\\t_B&=A+D-B\\t_D&=A+B-D\end{aligned}`,select:vertex(),marks:[edge(ID,0),edge(ID,1),edge(ID,2)]},
+      {title:'Find the midpoint',text:T`The highlighted edge has $D$ at one end and $C$ at the other, with $A$ and $B$ on its sides. By the arithmetic progression rule, $A+B$ is the average of the two end values.`,
+        tex:T`A+B=\frac{D+C}{2}`,select:edge(),marks:[face([1n,1n]),face([1n,-1n])]},
+      {title:'Point toward the larger end',text:T`If $D$ is above the average, $C$ is below it, so the arrow points toward $D$. If $D$ is below the average, the larger end is $C$ and the arrow points away from $D$. If $D$ equals the average, both ends have the same value and the edge is level.`,
+        tex:T`\begin{aligned}D>A+B &\implies D>C\\ D<A+B &\implies D<C\\ D=A+B &\implies D=C\end{aligned}`,select:edge(),marks:[face([1n,1n])]},
     ],
     frames(f) {
-      const {values,outwardLabels}=vertexRule(f,ID)
+      const {values}=vertexRule(f,ID)
       const names=['A','B','D'] as const
-      return ([0,1,2] as const).map(side=>{
-        const end=names[side], left=(side+1)%3, right=(side+2)%3
-        const step=outwardLabels[side]
-        return {title:`Opposite face ${end}`,text:T`Read outward from the face ${end}=${values[side]}$. The midpoint is the sum of the two faces sharing the selected edge. The far end lies one more step beyond that midpoint.`,
-          tex:T`\begin{gathered}t_{${end}}=${names[left]}+${names[right]}-${end}=${step}\\ \text{far end}=${end}+2t_{${end}}=${values[side]+2n*step}\end{gathered}`,select:edge(ID,side),marks:[face(faces(ID)[side])]}
+      return ([2,0,1] as const).map(side=>{
+        const [left,right]=[0,1,2].filter(i=>i!==side)
+        const end=inlineTeX(names[side]), sum=values[left]+values[right]
+        const direction=values[side]>sum ? `The value at ${end} exceeds their sum, so the arrow points toward ${end}.`
+          : values[side]<sum ? `The value at ${end} is below their sum, so the arrow points away from ${end}.`
+          : `The value at ${end} equals their sum, so the edge is level and has no arrow.`
+        return {title:`The edge opposite ${names[side]}`,
+          text:`The highlighted edge runs between ${inlineTeX(names[left])} and ${inlineTeX(names[right])}. ${direction}`,
+          tex:T`${names[left]}+${names[right]}=${sum},\qquad ${names[side]}=${values[side]}`,
+          select:edge(ID,side),marks:[face(faces(ID)[side])]}
       })
     }},
-  {slug:'tree',title:'Why the topograph is a tree',form:hex,labelHomeEdge:true,
+  {slug:'climbing',title:'The climbing lemma',form:hex,labelHomeEdge:'faces',
+    accepts:f=>f[0]>=0n && f[2]>=0n && discriminant(f)<=0n,
     bigIdea:[
-      'Connectedness supplies a path between any two vertices. To prove the path is unique, label the entire graph temporarily with one positive form and show that a cycle would have an impossible highest vertex. The choice of form has no effect on the underlying graph.',
+      T`Follow one arrow into a vertex and look at the two edges you could take next. When the face values are nonnegative, that one incoming arrow determines the directions of the other two.`,
+    ],
+    result:{
+      title:'Climbing lemma',
+      statement:T`Suppose the face values are nonnegative. If you cross an edge in the direction of its arrow, the other two edges at the vertex you reach both point away from that vertex.`,
+    },
+    frames(f) {
+      const {outwardLabels}=vertexRule(f,ID)
+      const side=SIDES.find(i=>outwardLabels[i]>0n)
+      if (side===undefined) return [{
+        title:'Every edge is level',text:'For the zero form all face values are zero. Every edge is level, so there is no incoming arrow to follow.',
+        tex:T`A=B=C=D=0`,select:edge(),
+      }]
+      const next=crossEdge(ID,side), incoming=edge(ID,side)
+      const {A,B,C,D}=edgeValues(transform(f,next))
+      const forward=crossEdge(next,1)
+      return [
+        {title:'Follow the incoming arrow',text:T`The new face value $D$ exceeds $A+B$.`,
+          tex:T`${D}>${A}+${B}`,labelBasis:next,select:incoming},
+        {title:'Read the two outgoing arrows',text:T`You arrive along the red edge. Of the two marked edges ahead, one is opposite $A$ and the other is opposite $B$. Since $A,B\ge0$ and $D>A+B$, each of $A$ and $B$ is smaller than the sum of the other two faces. By the <a href="#/proofs/vertex-rule">rule at a triad</a>, both arrows point away from the vertex.`,
+          tex:T`A=${A}<${B+D}=B+D,\qquad B=${B}<${A+D}=A+D`,labelBasis:next,select:incoming,marks:[edge(next,0),edge(next,1)]},
+        {title:'Keep walking uphill',text:T`Take either outgoing edge. It becomes the incoming edge at the next vertex, so the lemma applies again. As long as you keep walking without backtracking, each new face value exceeds the previous one. The marked walk shows two crossings.`,
+          tex:T`${C}<${D}<${2n*(A+D)-B}`,labelBasis:next,select:vertex(forward),marks:pathMarks([ID,next,forward]),
+          detail:{title:'What if the values are nonpositive?',paragraphs:[T`Apply the lemma to $-f$. Its arrows reverse those of $f$, and an uphill walk for $-f$ gives increasing absolute values for $f$.`]}},
+      ]
+    }},
+  {slug:'definiteness',title:'Definiteness and the discriminant',form:hex,
+    bigIdea:[
+      T`A form is <dfn>positive definite</dfn> if it takes positive values on every nonzero real vector. It is <dfn>negative definite</dfn> if all those values are negative. Can we tell which occurs from the coefficients alone?`,
+    ],
+    result:{
+      title:'Discriminant criterion',
+      statement:T`An integral form $f(x,y)=ax^2+bxy+cy^2$ is definite exactly when $D(f)=b^2-4ac<0$. In that case the sign of $a=f(1,0)$ tells whether $f$ is positive or negative definite.`,
+    },
+    frames:()=>[
+      {title:'Read the sign at one face',text:T`For $f(x,y)=x^2+xy+y^2$, the discriminant is negative. The highlighted coordinate face has value $1$, so the form is positive definite.`,
+        tex:T`D(f)=1^2-4\cdot1\cdot1=-3,\qquad f(1,0)=1`,select:face([1n,0n])},
+      {title:'Negate the form',text:T`Compare the marked face on the two diagrams. For $g=-f$, every face value changes sign and the discriminant stays the same. Negating a negative definite form therefore gives a positive definite one.`,
+        tex:T`D(g)=D(f)=-3,\qquad g(1,0)=-1`,marks:[face([1n,0n])],compareWith:{form:[-1n,-1n,-1n],marks:[face([1n,0n])]}},
+    ],
+    proof:()=>[
+      {title:'Complete the square',text:T`Suppose $D(f)<0$. Then $4ac>b^2$, so $a\ne0$. In the identity below, the right side is positive when $y\ne0$. When $y=0$ and $x\ne0$, it reduces to $(2ax)^2>0$. Thus $f(x,y)$ has the sign of $a$ at every nonzero real vector.`,
+        tex:T`4af(x,y)=(2ax+by)^2-D(f)y^2`,select:face([1n,0n])},
+      {title:'Test two integer vectors',text:T`Conversely, suppose $f$ is definite. Its value $a=f(1,0)$ is nonzero. At $(-b,2a)$ the squared term vanishes. This vector is also nonzero, so its value $-aD(f)$ has the same sign as $a$. Hence $D(f)<0$. These two integer vectors suffice for the converse, so the criterion also holds if we test definiteness on $\mathbb Z^2$.`,
+        tex:T`f(1,0)=a,\qquad f(-b,2a)=-aD(f)`,marks:[face([1n,0n]),face([1n,-2n])]},
+    ]},
+  {slug:'wells',title:'Positive definite forms and wells',form:squares,accepts:positive,
+    bigIdea:[
+      T`Follow the arrows backward on a positive definite topograph. The <dfn>well</dfn> is where this descent stops.`,
+      T`At a <a href="#/proofs/wells?f=1,1,1&amp;step=2"><dfn>simple well</dfn></a>, all three arrows point away from one vertex. A <a href="#/proofs/wells?f=1,0,1&amp;step=2"><dfn>double well</dfn></a> consists of a level edge and its two endpoints. The level edge has no arrow, and the other two arrows at each endpoint point outward.`,
+    ],
+    result:{
+      title:'Theorem (the well of a definite form)',
+      statement:T`Every positive definite integral binary quadratic form has a unique well. A face incident to the well carries the least value of the form on nonzero vectors in $\mathbb Z^2$.`,
+    },
+    frames(f) {
+      const start:Mat=[1n,3n,0n,1n], d=descend(f,start), path=[...d.path]
+      const landmark=d.landmark
+      const doubleWell=landmark.kind==='double-well'
+      const labelBasis=doubleWell ? basisForEdge(d.basis,landmark.edge) : d.basis
+      return [
+        {title:'Leave a larger end face',text:'At most one of three positive face values can exceed the sum of the other two, so at most one edge leads downhill. Each downhill step lowers the sum of the face values by a positive integer. The descent must stop.',tex:T`f=${formTeX(f)},\qquad D=${discriminant(f)}<0`,focus:start,select:vertex(start)},
+        {title:doubleWell?'Recognize the double well':'Recognize the simple well',
+          text:doubleWell ? T`The end faces $C$ and $D$ have the same value, so the highlighted edge is level. The four arrows around it point out, two at each endpoint.`
+            : T`At the highlighted vertex, each face value is smaller than the sum of the other two. By the arrow rule, all three arrows point out.`,
+          tex:doubleWell ? T`C=A+B=D` : T`A<B+D,\qquad B<A+D,\qquad D<A+B`,
+          labelBasis,focus:d.basis,select:markAt(f,d.basis),marks:pathMarks(path)},
+        {title:'Every step from the well climbs',text:'By connectedness, any vertex outside the well can be reached by a shortest path from the well. Its first edge points uphill, and a shortest path never backtracks. By the climbing lemma, each new face exceeds both side values. The path enters its last vertex along an uphill arrow, so that vertex cannot be another well. The least face value occurs at the well, where an ordered basis gives a Gauss-reduced representative.',tex:T`|b|\le a\le c,\qquad b\ge0\ \text{if }|b|=a\text{ or }a=c`,focus:d.basis,marks:faces(d.basis).map(face)},
+      ]
+    }},
+  {slug:'tree',title:'Why the topograph is a tree',form:[1n,-1n,1n],
+    bigIdea:[
+      T`Suppose the topograph contained a simple cycle. Its vertices and edges come from the lax superbases, so the same cycle would exist for every choice of form. Choose a form with a well on that cycle and start walking around it. The <a href="#/proofs/climbing">climbing lemma</a> says every step is uphill. How could the walk return to the well?`,
     ],
     result:{
       title:'Theorem',
       statement:T`The topograph is a tree. Between any two of its vertices there is exactly one simple path.`,
     },
-    frames:()=>[
-      {title:'Give each vertex an integer height',text:'Use the sum of the three face values as height. Crossing an edge trades one end value for the other. From the vertex with faces $A,B,D$ to the one with faces $A,B,C$, the height change is $C-D=-2t$. For this form every cross coefficient is odd, since its square is congruent to the odd discriminant modulo four. Neighboring heights therefore differ.',tex:T`f=x^2+xy+y^2,\quad D(f)=-3,\quad H=A+B+D,\quad H'-H=-2t`,select:vertex()},
-      {title:'Only one direction can go downhill',text:'To go down across the edge opposite $D$ requires $D$ to exceed the sum of the other two positive labels. Two different labels at this vertex cannot each exceed the sum of the others. In the picture only the edge opposite 3 descends.',tex:T`(A,B,D)=(1,1,3),\quad 3>1+1`,select:edge(),marks:[face([1n,1n])]},
-      {title:'Rule out a cycle',text:'On any finite simple cycle choose a vertex of greatest height. Its two distinct neighbors on the cycle would both have smaller height. The vertex rule allows at most one such neighbor. Thus there are no cycles. Together with connectedness this proves the graph is a tree.',tex:T`\text{connected and acyclic}\ \Longrightarrow\ \text{one simple path between any two vertices}`,marks:pathMarks([ID,crossEdge(ID,0),crossEdge(crossEdge(ID,0),1)])},
-    ]},
-  {slug:'climbing',title:'The climbing lemma',form:hex,accepts:positive,
-    bigIdea:[
-      T`On a positive definite topograph every face value is positive. Take one uphill step and compare the new face with the two faces beside the edge. At the next fork, the vertex rule tells you whether the climb continues.`,
-    ],
-    result:{
-      title:'Climbing lemma',
-      statement:T`Cross an edge along its arrow with a positive face on each side. Along either forward branch, every subsequent edge points outward and each newly encountered face value is strictly larger than the preceding one.`,
-    },
-    frames(f) {
-      const well=descend(f).basis
-      const side=([0,1,2] as const).find(i=>vertexRule(f,well).outwardLabels[i]>0n)!
-      const next=crossEdge(well,side), [A,t,B]=transform(f,next), D=A+B+t
+    frames() {
+      const first=crossEdge(ID,2), second=crossEdge(first,0)
+      const walk=pathMarks([ID,first,second])
       return [
-        {title:'Start on an increasing edge',text:'The two side values are positive and the signed step is positive. Their sum plus that step exceeds either side.',tex:T`A=${A},\quad B=${B},\quad t=${t},\quad D=A+B+t=${D}`,labelBasis:next,focus:well,select:edge(well,side)},
-        {title:'Follow either child',text:'For the next edge retaining $A$ and $D$, the vertex rule gives a positive label. The other child retains $B$ and $D$ and gives the analogous expression.',tex:T`A+D-B=2A+t=${2n*A+t},\qquad B+D-A=2B+t=${2n*B+t}`,labelBasis:next,focus:next,marks:[edge(next,0),edge(next,1)]},
-        {title:'Repeat the argument',text:'Each new face exceeds the larger side value, and each child satisfies the original hypotheses. Induction covers the whole branch. Applying the argument to the negative of a form controls branches of negative values.',tex:T`A+D+(2A+t)>D`,labelBasis:next,focus:crossEdge(next,1),marks:pathMarks([well,next,crossEdge(next,1)])},
+        {title:'Put a well on the proposed cycle',text:T`Pick a vertex $P$ on the cycle. Choose signs so its faces are represented by $u,v,u+v$. In the basis $u,v$, take the positive definite form below. All three faces have value $1$. Since each $1$ is less than the sum of the other two, all three arrows point out of $P$. This makes $P$ a simple well.`,
+          tex:T`f(xu+yv)=x^2-xy+y^2,\qquad f(u)=f(v)=f(u+v)=1`,select:vertex(),marks:faces(ID).map(face)},
+        {title:'Walk away from the well',text:T`Call the sum of the three face values at a vertex its height $H$. On the first edge, two values stay fixed and the third rises from $1$ to $3$. At the next vertex the cycle must take a different edge. Either choice climbs again, as the highlighted walk illustrates.`,
+          tex:T`\begin{aligned}(1,1,1)&\longrightarrow(1,1,3)\longrightarrow(1,3,7)\\ H:\quad 3&\longrightarrow 5\longrightarrow 11\end{aligned}`,
+          select:vertex(second),marks:walk},
+        {title:'A climb cannot close up',text:T`A cycle never immediately retraces an edge. By the climbing lemma, every crossing replaces one face value by a larger one and keeps the other two. The height therefore strictly increases at every step. Returning to $P$ would return us to height $3$, which is impossible. So there are no cycles. We already proved the topograph is <a href="#/proofs/connected">connected</a>, so it is a tree.`,
+          tex:T`P_k=P_0=P\quad\Longrightarrow\quad 3=H(P_0)<H(P_1)<\cdots<H(P_k)=3`,
+          select:vertex(),marks:walk},
       ]
     }},
-  {slug:'wells',title:'Positive definite forms and wells',form:squares,accepts:positive,
-    bigIdea:[
-      T`Walking against an arrow trades one face for a smaller one. The sum of the three positive face values drops at every such step. Follow the descent until it stops, then look at the arrows around the bottom.`,
-    ],
-    result:{
-      title:'Theorem (the well of a definite form)',
-      statement:T`Every positive definite integral binary quadratic form has a unique well, either one vertex or a level edge with its two endpoints. A face incident to the well carries the least value of the form on nonzero vectors in $\mathbb Z^2$.`,
-    },
-    frames(f) {
-      const start:Mat=[1n,3n,0n,1n], d=descend(f,start), path=[...d.path]
-      return [
-        {title:'Leave a larger end face',text:'Moving against an arrow lowers the sum of the three positive face values by a positive integer. The descent must stop.',tex:T`f=${formTeX(f)},\qquad D=${discriminant(f)}<0`,focus:start,select:vertex(start)},
-        {title:'Reach the bottom',text:'A simple well has three outgoing arrows. At a double well a zero edge joins two equally low endpoints. At most one edge can be downhill at a positive vertex because at most one value exceeds the sum of the other two.',tex:T`A,B,D>0,\qquad t_D=A+B-D`,labelBasis:d.basis,focus:d.basis,select:markAt(f,d.basis),marks:pathMarks(path)},
-        {title:'Every other branch climbs',text:'Climbing from the bottom covers every outward branch. A second well would require a descending edge on one of those branches. The surrounding faces contain the minimum; choosing an ordered basis gives the Gauss-reduced representative.',tex:T`|b|\le a\le c,\qquad b\ge0\ \text{if }|b|=a\text{ or }a=c`,focus:d.basis,marks:faces(d.basis).map(face)},
-      ]
-    }},
-  {slug:'discriminant',title:'Discriminant bounds at a well',form:[2n,2n,3n],
-    bigIdea:[
-      T`How small a positive value must occur? At a well, choosing a reduced basis puts the coefficients in the order $|b|\le a\le c$. This limits the search for both represented integers and classes. For indefinite forms there is a <a href="#/proofs/river-bounds">bound at a river bend</a>.`,
-    ],
-    result:{
-      title:'Theorem (bound at a well)',
-      statement:T`Let $m$ be the least value of a positive definite integral binary quadratic form on nonzero vectors in $\mathbb Z^2$. If its discriminant is $D$, then $3m^2\le |D|$. Equality occurs for $x^2+xy+y^2$.`,
-    },
-    frames:()=>[
-      {title:'Choose a shortest primitive column',text:'Call its value a. Complete it to a basis and add multiples of the first column to the second. Each shear changes b by 2a, so a representative satisfies |b| ≤ a. The second column is nonzero, so its value c is at least a.',tex:T`0<a\le c,\qquad |b|\le a`,select:edge()},
-      {title:'Bound the smallest face at a well',text:'For a positive definite form, choose a reduced basis with |b| ≤ a ≤ c. Then 4ac − b² is at least 3a². The first basis vector already represents a, so this guarantees a positive value at most √(|D|/3). For D = −20 the integer bound is 2, attained on the highlighted face.',tex:T`3a^2\le4ac-b^2=|D|,\qquad a\le\left\lfloor\sqrt{20/3}\right\rfloor=2`,focus:descend([2n,2n,3n]).basis,select:face([1n,0n])},
-      {title:'See equality in the hexagonal form',text:'Here all three reduced coefficients are one. The least positive integer value is 1, attained at the coordinate faces. Thus the constant three in the bound is sharp.',tex:T`D=-3,\qquad \min_{0\ne v\in\mathbb Z^2} f(v)=1=\sqrt{|D|/3}`,form:hex,select:face([1n,0n])},
-    ]},
+  wellBounds,
   {slug:'representations',title:'Representations by positive definite forms',form:squares,
     bigIdea:[
       T`A <dfn>primitive representation</dfn> uses a column whose coordinates are coprime. For the sum of two squares, 25 appears at the face with coordinates 3 and 4. The pair with coordinates 5 and 0 also gives 25. To find it on the tree, start at the face of value 1 and scale its vector by 5.`,
@@ -131,18 +180,50 @@ export const lessons: Lesson[] = [
       {title:'Restore the common factor',text:'A pair with greatest common divisor k gives k² times its primitive value. Here the coordinate face gives an additional imprimitive solution. Zero always has the origin as a solution.',tex:T`f(5,0)=5^2f(1,0)=25`,select:face([1n,0n])},
       {title:'Know when the search is finished',text:'Start with the faces at the well. Down every outward branch each newly introduced integer value grows strictly, so a bound of n cuts off that branch after at most n increasing steps. For each divisor k² of n, repeat the primitive search at n/k². For a positive definite form, zero occurs only at the origin and negative targets never occur.',tex:T`n=25,\quad k=1,5,\quad n/k^2=25,1`,select:edge()},
     ]},
+  {slug:'class-number',title:'What is the class number?',form:[1n,0n,5n],
+    bigIdea:[
+      T`Fix a discriminant $D$. Writing the same form in a different oriented basis can change all three coefficients. How many classes remain when we count each form up to these changes of basis?`,
+    ],
+    result:{
+      title:'Definition (class number)',
+      statement:T`For a nonsquare discriminant $D\equiv0,1\pmod4$, the <dfn>class number</dfn> $h(D)$ counts proper equivalence classes of primitive integral forms of discriminant $D$. Primitive means $\gcd(a,b,c)=1$. Proper equivalence uses integer changes of basis of determinant $+1$. For $D<0$, we count the positive definite forms.`,
+    },
+    frames:()=>[
+      {title:'Count a change of basis just once',text:T`Start with $f(x,y)=x^2+5y^2$. The substitution $(x,y)\mapsto(x+y,y)$ has determinant $1$, so $g(x,y)=f(x+y,y)$ belongs to the same class. The marked faces show the value $5$ in the two coordinate systems.`,
+        tex:T`[1,0,5]\sim[1,2,6],\qquad D(f)=D(g)=-20`,select:face([0n,1n]),compareInBasis:[1n,1n,0n,1n],
+        detail:{title:'What happens for positive nonsquare discriminants?',paragraphs:[T`For $D>0$ nonsquare, we count the primitive indefinite forms up to the same determinant-one changes of basis. This gives the narrow ideal class number of the quadratic order of discriminant $D$. <a href="#/class?D=12">Compare the narrow and ordinary counts at $D=12$.</a>`]}},
+      {title:'Count a different well separately',text:T`Both forms have discriminant $-20$. At the first well the least positive value is $1$, and at the second it is $2$. A change of basis preserves represented integers, so these are different classes. The <a href="#/class?D=-20">enumeration at $D=-20$</a> gives exactly these two.`,
+        tex:T`[1,0,5],\qquad [2,2,3],\qquad h(-20)=2`,marks:[face([1n,0n])],compareWith:{form:[2n,2n,3n],marks:[face([1n,0n])]}},
+    ]},
   {slug:'classes',title:'Why a positive definite class number is finite',form:[2n,2n,3n],
     bigIdea:[
-      T`Different forms can share a discriminant and still have different labeled topographs. Compare the smallest face values at the two wells of discriminant $-20$. To count the classes, keep forms whose coefficients have greatest common divisor one and identify forms related by a determinant-one change of basis.`,
+      T`Every positive definite topograph has a unique well. Fix a negative discriminant $\Delta$ and pick the two smallest faces at the well, $A\le B$. How many choices are there for those faces and their shared edge label $t$? The <a href="#/proofs/discriminant">bounds at the well</a> let us count them.`,
     ],
     result:{
       title:'Theorem (finiteness of the class number)',
-      statement:T`For each negative discriminant $D\equiv 0,1\pmod 4$, there are finitely many primitive positive definite forms up to proper equivalence. Their number is the class number $h(D)$.`,
+      statement:T`For each negative discriminant $\Delta\equiv 0,1\pmod 4$, the class number $h(\Delta)$ is finite. It counts the wells of primitive positive definite forms up to changes of basis of determinant $+1$, which preserve the cyclic order of faces around a well.`,
     },
     frames:()=>[
-      {title:'Bound the possible wells',text:'In a reduced positive definite basis, c is at least a and the absolute cross term is at most a. This bounds a, then b; the discriminant determines c. Boundary sign conventions select a unique representative.',tex:T`|D|=4ac-b^2\ge3a^2`,focus:descend([2n,2n,3n]).basis},
-      {title:'Compare two wells at −20',text:'There are exactly two reduced forms here. Their minima are 1 and 2, so no integral change of basis can identify them.',tex:T`[1,0,5],\qquad [2,2,3],\qquad h(-20)=2`,form:[1n,0n,5n],select:edge()},
-      {title:'Finish the finite count',text:'For each possible a there are only finitely many b between −a and a. Once they are chosen, c is forced. Keep integral primitive reduced triples, with b nonnegative on either reduction boundary. Every positive definite class occurs in this list, so the class number is finite.',tex:T`1\le a\le\sqrt{|D|/3},\quad |b|\le a,\quad c=\frac{b^2-D}{4a}`,select:vertex()},
+      {title:'Try a smallest face of value 1',form:[1n,0n,5n],...homeWellEdge,
+        text:T`Take $\Delta=-20$. The bound $A\le\sqrt{20/3}$ leaves just $A=1$ and $A=2$. Start with $A=1$. The edge formula gives $t^2\equiv\Delta\equiv0\pmod4$, so $t$ is even. Since $|t|\le1$, the edge is level. Its two endpoints belong to one double well.`,
+        tex:T`A=1,\qquad t=0,\qquad B=\frac{20+0^2}{4\cdot1}=5`},
+      {title:'Try a smallest face of value 2',...homeWellEdge,
+        text:T`Now $t$ is even and $|t|\le2$. A level edge would give $B=20/8$, which is not an integer. With $|t|=2$ we get $B=3$. The third face at the well has value $C=A+B-|t|=3$. Starting at the face of value $2$, we read $2,3,3$ in either direction around the well. The two signs therefore give one proper class.`,
+        tex:T`A=2,\qquad |t|=2,\qquad B=\frac{20+2^2}{4\cdot2}=3`},
+      {title:'Count the two wells',form:[1n,0n,5n],...homeWellEdge,compareWith:{form:[2n,2n,3n],...homeWellEdge},
+        text:T`Both wells are primitive. Their least face values are $1$ and $2$, so a change of basis cannot identify them. We have exhausted the possible values of $A$ and $t$. <a href="#/class?D=-20">See the enumeration at discriminant $-20$.</a>`,
+        tex:T`(A,t,B)=(1,0,5)\ \text{or}\ (2,2,3),\qquad h(-20)=2`},
+    ],
+    proof:()=>[
+      {title:'Bound the choices at the well',...homeWellEdge,
+        text:T`At every well, Chapter 18 gives $|t|\le A\le B$ and $3A^2\le|\Delta|$. There are finitely many choices for the positive integer $A$. For each $A$ there are only $2A+1$ integers from $-A$ to $A$ to try for the signed edge label $t$.`,
+        tex:T`1\le A\le\left\lfloor\sqrt{|\Delta|/3}\right\rfloor,\qquad -A\le t\le A`},
+      {title:'The edge determines the rest',...homeWellEdge,
+        text:T`Once $A$ and $t$ are chosen, the discriminant forces $B$. Keep integral values $B\ge A$ with $\gcd(A,t,B)=1$. In the chosen oriented basis the form is $[A,t,B]$, so each triple determines its whole labeled topograph. Every primitive proper class occurs among these finitely many triples.`,
+        tex:T`\Delta=t^2-4AB,\qquad B=\frac{|\Delta|+t^2}{4A}`,
+        detail:{title:'When do the two signs count separately?',paragraphs:[
+          T`At a simple well the three face values in increasing order are $A,B,A+B-|t|$. When $0<|t|<A<B$, they are all distinct. The signs of $t$ give opposite cyclic orders, hence two proper classes. When $A=B$ or $|t|=A$, two faces tie and the two orders agree up to rotation. Keep $t\ge0$ on these boundaries. At a double well $t=0$ gives a single choice.`,
+        ]}},
     ]},
   {slug:'unbounded',title:'Why class numbers are unbounded',form:squares,
     bigIdea:[

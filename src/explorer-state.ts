@@ -114,7 +114,7 @@ function polynomial(f: Form, variables: readonly string[], minus: string): strin
     if (result) result += coefficient > 0n ? ' + ' : ` ${minus} `
     else if (coefficient < 0n) result = minus
     const magnitude = abs(coefficient)
-    if (magnitude !== 1n) result += magnitude.toString()
+    if (magnitude !== 1n || variables[index] === '') result += magnitude.toString()
     result += variables[index]
   })
   return result || '0'
@@ -126,6 +126,11 @@ export function formText(f: Form): string {
 
 export function formTeX(f: Form): string {
   return polynomial(f, ['x^2', 'xy', 'y^2'], '-')
+}
+
+/** The equation for a finite zero direction z = x/y uses f(z,1). */
+export function slopePolynomialTeX(f: Form): string {
+  return polynomial(f, ['z^2', 'z', ''], '-')
 }
 
 function basisFrom(text: string): Mat | null {

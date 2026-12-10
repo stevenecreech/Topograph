@@ -4,7 +4,7 @@ import {
   gcd, inverse, mul, sqrtFloor, transform,
 } from '../src/math/core'
 import {
-  classNumbers, enumerateClasses, equivalence, isAmbiguous, isotropicVectors,
+  classNumbers, enumerateClasses, equivalence, groupReflectedClasses, isAmbiguous, isotropicVectors, primitiveRiverForms,
   reduceForm, riverPeriod, splitRiver,
 } from '../src/math/reduction'
 
@@ -77,6 +77,14 @@ function bruteGaussCycles(d: bigint): number {
 }
 
 describe('periodic rivers and narrow classes', () => {
+  it('accounts for each primitive river triple exactly once in the listed periods', () => {
+    for (const d of [5n, 12n, 60n, 96n, 229n, 5000n]) {
+      const candidates = [...primitiveRiverForms(d)].map(String).sort()
+      const cycles = enumerateClasses(d).flatMap(f => riverPeriod(f).edges.map(edge => String(edge.form))).sort()
+      expect(candidates).toEqual(cycles)
+      expect(new Set(cycles).size).toBe(candidates.length)
+    }
+  })
   it('counts proper classes independently for every nonsquare D through 500', () => {
     for (let d = 2n; d <= 500n; d++) {
       if (d % 4n > 1n || sqrtFloor(d) ** 2n === d) continue
@@ -216,6 +224,19 @@ describe('split and singular forms', () => {
 })
 
 describe('equivalence witnesses', () => {
+  it('groups the proper representatives into fixed classes and pairs exchanged by reflection', () => {
+    for (const [d, count] of [[-23n,2],[-84n,4],[12n,2],[25n,3]] as const) {
+      const classes = enumerateClasses(d)
+      const groups = groupReflectedClasses(classes)
+      expect(groups).toHaveLength(count)
+      expect(groups.flat().map(String).sort()).toEqual(classes.map(String).sort())
+      for (const [f,g] of groups) {
+        if (g) expect(equivalence(f,g).kind).toBe('improper')
+        else expect(isAmbiguous(f)).toBe(true)
+      }
+    }
+    expect(classNumbers(12n).ordinary).toBe(1n)
+  })
   it('distinguishes proper classes, reflections and ambiguity', () => {
     const f: Form = [2n, 1n, 3n]
     expect(equivalence(f, [2n, -1n, 3n]).kind).toBe('improper')
