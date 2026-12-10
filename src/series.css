@@ -1,0 +1,56 @@
+@font-face {
+  font-family: Literata;
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('@fontsource-variable/literata/files/literata-latin-standard-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Literata;
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('@fontsource-variable/literata/files/literata-latin-standard-italic.woff2') format('woff2');
+}
+
+/* The first and second colors in each pair are the light and dark inks.
+   The active color-scheme also reaches native inputs and scrollbars. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ffffff, #0f1217);
+  --ink: light-dark(#10131a, #f3eee8);
+  --muted: light-dark(#535964, #b8bec6);
+  --red: light-dark(#c1121f, #ff8891);
+  --button-ink: light-dark(#ffffff, #201013);
+  --blue: light-dark(#0b4f8a, #85bde9);
+  --water: light-dark(#bfe3ee, #23495b);
+  --field: light-dark(#fcfbf9, #14191e);
+  --rule: light-dark(#d7d8d7, #393e44);
+  --field-rule: light-dark(#c7c9cc, #49515b);
+  font-family: Literata, Georgia, serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+.appearance-control {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.appearance-control:hover { color: var(--ink); background: var(--field); }
+.appearance-control:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.appearance-control:not([data-next-theme]) { visibility: hidden; }
+.appearance-control[data-next-theme="dark"] .sun,
+.appearance-control[data-next-theme="light"] .moon { display: none; }

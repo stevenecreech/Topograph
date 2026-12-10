@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="An exploration of Conway’s topograph and integral binary quadratic forms.">
+    <meta name="author" content="Steven Creech">
+    <meta name="color-scheme" content="light dark">
+    <title>The Topograph</title>
+    <script src="/appearance.js"></script>
+    <link rel="stylesheet" href="./src/style.css">
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#figure">Skip to content</a>
+    <header class="masthead">
+      <div class="page-width masthead-inner">
+        <a class="wordmark" href="#/" data-route="home">The Topograph</a>
+        <nav aria-label="Main navigation">
+          <a href="#/" data-route="home">Introduction</a>
+          <a href="#/explore" data-route="explore">Explorer</a>
+          <a href="#/proofs/preface" data-section="read">Read</a>
+          <a href="#/equivalence" data-section="tools">Tools</a>
+        </nav>
+        <button class="appearance-control" type="button" data-appearance aria-label="Switch theme">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path class="moon" d="M20.6 14.2A9 9 0 0 1 9.8 3.4a9 9 0 1 0 10.8 10.8Z"/>
+            <g class="sun">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+            </g>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main class="page-width" id="app">
+      <section class="workspace" aria-labelledby="page-heading">
+        <div class="lead">
+          <p class="eyebrow">Binary quadratic forms</p>
+          <h1 id="page-heading">Conway’s topograph</h1>
+          <p class="byline">By <a href="https://stevenecreech.github.io/" rel="author">Steven Creech</a></p>
+          <p class="intro-text" id="intro-text">A single quadratic form labels an infinite tree. Explore its faces to uncover wells, rivers, and lakes.</p>
+          <a class="primary-action" id="open-explorer" href="#/explore" data-route="explore">Open explorer</a>
+        </div>
+        <figure class="plate" aria-label="Interactive radial topograph">
+          <div class="plate-head">
+            <div><span class="micro">Quadratic form</span><div id="plate-form"></div></div>
+            <div class="plate-type"><span class="micro" id="form-type"></span><span id="plate-discriminant"></span></div>
+          </div>
+          <div class="graph-window">
+            <svg id="figure" role="group" aria-label="Interactive radial topograph" aria-describedby="gestures" tabindex="0" viewBox="-430 -235 860 470"></svg>
+          </div>
+          <div class="plate-bottom">
+            <div class="legend" aria-label="Figure legend" id="legend"></div>
+            <div class="camera-controls" aria-label="Graph view">
+              <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+              <output id="zoom-percent" aria-label="Zoom level">100%</output>
+              <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+              <button id="reset-camera" class="reset-control" title="Reset pan and zoom">Reset</button>
+            </div>
+          </div>
+          <figcaption><p id="figure-caption"></p><p id="gestures">Select a face to center it · Drag to pan · Scroll or pinch to zoom</p></figcaption>
+        </figure>
+        <div class="rail" id="rail">
+          <section id="landscapes" aria-labelledby="landscape-heading">
+            <h2 class="micro" id="landscape-heading">Try a landscape</h2>
+            <div class="landscape-choices" id="landscape-choices"></div>
+          </section>
+          <section id="settings" aria-label="Explorer controls" hidden>
+            <label class="micro" for="preset">Preset form</label>
+            <select id="preset"></select>
+            <form id="form-editor">
+              <label class="micro" for="custom-form">Edit the form</label>
+              <div class="input-row">
+                <input id="custom-form" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="form-hint form-error" required>
+                <button type="submit">Apply</button>
+              </div>
+              <p class="hint" id="form-hint">Enter [a, b, c] or a polynomial in x and y.</p>
+              <p class="error" id="form-error" role="alert"></p>
+            </form>
+            <div class="options">
+              <div class="depth-row"><label for="depth">Depth</label><output id="depth-value" for="depth"></output></div>
+              <input type="range" id="depth" min="1" max="8" step="1">
+              <label class="check-row"><input type="checkbox" id="labels"> Show labels</label>
+            </div>
+            <div class="form-data" id="form-data"></div>
+            <button type="button" class="text-button" id="find-landmark"></button>
+          </section>
+          <aside id="inspector" aria-labelledby="inspector-title" hidden>
+            <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">Selection</h2><button id="close-inspector" type="button" class="text-button">Close</button></div>
+            <div id="inspector-content"></div>
+          </aside>
+        </div>
+      </section>
+      <section class="reading-guide" aria-labelledby="reading-guide">
+        <div class="guide-heading"><h2 id="reading-guide" tabindex="-1">Reading the topograph</h2><a href="#/proofs/preface">Start with the preface</a></div>
+        <div class="guide-columns">
+          <section><h3>Faces</h3><p>Each region belongs to a lax primitive vector, a pair of opposite primitive lattice vectors. Its large number is the value of the form at either representative.</p><button type="button" class="text-button" data-inspect="face">Inspect a face</button></section>
+          <section><h3>Edges</h3><p>Two neighboring faces form a basis. The arrow points toward the larger of the two values at the ends of their shared edge.</p><button type="button" class="text-button" data-inspect="edge">Inspect an edge</button></section>
+          <section><h3>Vertices</h3><p>Three faces meet at a vertex. Their values determine the labels and the directions of all three adjoining edges.</p><button type="button" class="text-button" data-inspect="vertex">Inspect a vertex</button></section>
+        </div>
+      </section>
+      <noscript>Enable JavaScript to interact with the topograph.</noscript>
+    </main>
+    <main class="page-width study" id="study" hidden></main>
+    <footer class="site-footer page-width">
+      <section class="funding" aria-labelledby="funding-heading">
+        <h2 id="funding-heading">Acknowledgements</h2>
+        <p>The author prepared this material while supported by the National Science Foundation under Award No. DMS-2602321.</p>
+        <p>Any opinions, findings and conclusions or recommendations expressed in this material are those of the author(s) and do not necessarily reflect the views of the National Science Foundation.</p>
+        <p>The author used OpenAI’s Codex, an AI assistant, to help draft the mathematical explanations and build the interactive diagrams.</p>
+      </section>
+      <details class="site-citation">
+        <summary>Cite this site</summary>
+        <p>Creech, Steven. <cite>The Topograph</cite>. Interactive website.
+          <a href="https://stevenecreech.github.io/Topograph/">https://stevenecreech.github.io/Topograph/</a></p>
+        <a href="%BASE_URL%topograph.bib" download>Download BibTeX</a>
+      </details>
+    </footer>
+  </body>
+</html>

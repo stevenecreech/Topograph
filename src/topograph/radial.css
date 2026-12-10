@@ -1,0 +1,66 @@
+.topograph-world {
+  --tree-line: color-mix(in srgb, var(--ink, #10131a) 79%, var(--blue, #0b4f8a));
+  --tree-subtle: color-mix(in srgb, var(--ink, #10131a) 70%, var(--field, white));
+  font-family: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.topograph-world text {
+  text-anchor: middle;
+  pointer-events: none;
+}
+.topograph-world [role="button"] { outline: none; cursor: pointer; }
+.topo-region { stroke: none; }
+.topo-face.positive .topo-region { fill: var(--red, #c1121f); fill-opacity: .018; }
+.topo-face.negative .topo-region { fill: var(--blue, #0b4f8a); fill-opacity: .075; }
+.topo-face.zero .topo-region { fill: var(--water, #bfe3ee); fill-opacity: .78; }
+.topo-value {
+  fill: var(--ink, #10131a);
+  font-weight: 520;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.topo-face.negative .topo-value, .topo-face.zero .topo-value { fill: var(--blue, #0b4f8a); }
+.column-brackets { fill: none; stroke: var(--tree-subtle); stroke-width: .85; pointer-events: none; }
+.topo-face.is-highlighted .topo-region { fill: var(--red); fill-opacity: .12; }
+.topo-edge.is-highlighted .topo-line { stroke: var(--red); stroke-width: 3.5; }
+.topo-node.is-highlighted .topo-dot { fill: var(--red); }
+.topo-vector { fill: var(--tree-subtle); font-style: italic; }
+.topo-edge { color: var(--tree-line); }
+.topo-edge.is-river { color: var(--blue, #0b4f8a); }
+.topo-edge.is-well { color: var(--red, #c1121f); }
+.topo-edge-hit { stroke: transparent; stroke-width: 13; }
+.topo-line, .topo-arrow {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: currentColor;
+}
+.topo-arrow { fill: none; stroke-width: 1.6; pointer-events: none; }
+.topo-edge.is-boundary:not(.is-river) .topo-line { opacity: .78; }
+.topo-weight {
+  font-style: italic;
+  fill: var(--tree-subtle);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.topo-edge.is-river .topo-weight { fill: var(--blue, #0b4f8a); }
+.topo-well-ring { fill: var(--field, white); stroke: var(--red, #c1121f); stroke-width: 1.8; }
+.topo-well-dot { fill: var(--red, #c1121f); }
+.topo-well-label { font-size: 13.5px; font-style: italic; fill: var(--red, #c1121f); }
+.topo-node-hit { fill: transparent; }
+.topo-dot { fill: var(--tree-line); }
+.topo-node.is-focus .topo-dot { stroke: var(--field, white); stroke-width: 1.6; paint-order: stroke; }
+.topo-face.is-selected .topo-region, .topo-face:focus-visible .topo-region {
+  fill: var(--red, #c1121f); fill-opacity: .11; stroke: var(--red, #c1121f); stroke-width: 1.35; stroke-opacity: .8;
+}
+.topo-face.is-selected .topo-value, .topo-face:focus-visible .topo-value { fill: var(--red, #c1121f); }
+.topo-edge.is-selected, .topo-edge:focus-visible { color: var(--red, #c1121f); }
+.topo-edge.is-selected .topo-line, .topo-edge:focus-visible .topo-line { stroke-width: 3.4; }
+.topo-node.is-selected .topo-node-hit, .topo-node:focus-visible .topo-node-hit {
+  stroke: var(--red, #c1121f); stroke-width: 1.6; fill: var(--field, white);
+}
+.topo-node.is-selected .topo-dot, .topo-node:focus-visible .topo-dot { fill: var(--red, #c1121f); }
+@media (hover: hover) {
+  .topo-face:where([role="button"]):hover .topo-region { fill: var(--blue, #0b4f8a); fill-opacity: .12; }
+  .topo-edge:where([role="button"]):hover { color: var(--red, #c1121f); }
+  .topo-edge:where([role="button"]):hover .topo-line { stroke-width: 3.4; }
+  .topo-node:where([role="button"]):hover .topo-node-hit { stroke: var(--red, #c1121f); stroke-width: 1.5; }
+}
