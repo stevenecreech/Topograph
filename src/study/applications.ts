@@ -4,6 +4,7 @@ import { equivalence, isotropicVectors, reduceForm, riverPeriod, splitRiver } fr
 import { basisAtFace } from '../topograph/radial-layout'
 import { column, matrix } from '../notation'
 import { slopePolynomialTeX } from '../explorer-state'
+import { periodicRiver } from './periodic-river'
 import { markAt } from './common'
 import { indefiniteCriterion, reducibilityCriterion, semidefiniteCriterion } from './discriminant-cases'
 import { T, squares, pell, face, edge, vertex, river, type Lesson } from './lesson'
@@ -103,22 +104,7 @@ export const applications: Lesson[] = [
       {title:'Read the values and the class',text:T`A change of basis maps $\mathbb Z^2$ bijectively to itself, so $kx^2$ represents precisely $k$ times the integer squares. Every neighbor of its lake has value k. Its content is k, distinguishing the classes. Negating the form gives the negative semidefinite case.`,tex:T`f\sim kx^2,\qquad f(\mathbb Z^2)=\{km^2:m\in\mathbb Z\}`,focus:lakeBasis,select:face([1n,-1n]),compareInBasis:lakeBasis},
     ]},
   indefiniteCriterion,
-  {slug:'rivers',title:'Indefinite forms and periodic rivers',form:pell,accepts:river,
-    bigIdea:[
-      T`Suppose $D(f)>0$ is nonsquare. Positive and negative faces meet along a <dfn>river</dfn>. Follow their boundary through a vertex and watch the values on the banks as the vectors change.`,
-    ],
-    result:{
-      title:'Theorem (periodicity of the river)',
-      statement:T`For an integral binary quadratic form of positive nonsquare discriminant, the edges separating positive and negative faces form one infinite path in both directions. The face values along its banks and the sequence of left and right turns repeat with a common period.`,
-    },
-    frames(f) {
-      const {edges}=riverPeriod(f), e=edges[0], next=edges[1%edges.length]
-      return [
-        {title:'Find opposite signs',text:'At a vertex with mixed signs, exactly two edges separate positive from negative faces. They join to make a path.',tex:T`D(f)=${discriminant(f)},\qquad A=${e.form[0]}>0>B=${e.form[2]}`,labelBasis:e.matrix,focus:e.matrix,select:edge(e.matrix)},
-        {title:'Follow the boundary',text:'The next mixed-sign edge continues the river. The branch leaving the two same-sign faces climbs in absolute value, so it cannot contain another river. This makes the boundary a single path extending in both directions.',tex:T`D(f)=t^2-4AB,\qquad |t|<\sqrt{D(f)}`,labelBasis:next.matrix,focus:next.matrix,select:edge(next.matrix)},
-        {title:'Return to the same labels',text:'With the positive column first and an oriented basis, a river edge has finitely many possible coefficient triples. Walking is reversible and deterministic, so the first repeated triple closes a period. Equivalent forms give the same oriented cycle up to its starting point. This lets us count proper classes by cycles.',tex:T`0<-AB\le D(f)/4,\qquad \text{period length}=${edges.length}`,labelBasis:e.matrix,focus:e.matrix,marks:edges.slice(0,12).map(e=>edge(e.matrix))},
-      ]
-    }},
+  periodicRiver,
   {slug:'river-bounds',title:'Discriminant bounds at a river bend',form:[1n,1n,-1n],labelHomeEdge:true,
     bigIdea:[
       T`Follow the turns of the river until a left turn gives way to a right turn, or vice versa. At the edge between them, both the side faces and the end faces have opposite signs in pairs. Use the signs of all four labels to bound the smallest of their magnitudes.`,

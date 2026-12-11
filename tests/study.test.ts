@@ -3,7 +3,7 @@ import { renderToString } from 'katex'
 import { presets } from '../src/explorer-state'
 import { apply, det, discriminant, evaluate, ID, inverse, mul, transform, type Form, type Mat } from '../src/math/core'
 import { edgeAt, faces, laxVector, vertexKey } from '../src/math/topology'
-import { reduceForm } from '../src/math/reduction'
+import { reduceForm, riverPeriod } from '../src/math/reduction'
 import { basisAtFace, radialLayout, radialValues } from '../src/topograph/radial-layout'
 import { inlineTeX, landscapeWalk, pathMarks, renderInlineMath } from '../src/study/common'
 import { lessons } from '../src/study/lessons'
@@ -276,6 +276,26 @@ describe('illustrated proofs', () => {
       expect(discriminant(root.form!)).toBe(-4n)
       const [x,,y] = conclusion.focus!
       expect(x*x+y*y).toBe(BigInt(p))
+    }
+  })
+
+  it('shows each river edge through the first repeated labels on a distinct final edge', () => {
+    const lesson = lessons.find(l=>l.slug==='rivers')!
+    for (const f of [lesson.form,[1n,4n,2n],[1n,0n,-61n]] as const) {
+      const frames = lesson.frames(f,0)
+      const {edges,automorph} = riverPeriod(f)
+      const bases = frames.map(frame=>{
+        if (frame.select?.kind !== 'edge') throw new Error('Expected a selected river edge')
+        return frame.select.basis
+      })
+      expect(bases.slice(0,-1)).toEqual(edges.map(e=>e.matrix))
+      expect(bases.at(-1)).toEqual(mul(automorph,bases[0]))
+      expect(new Set(bases.map(b=>faces(b).slice(0,2).join('/'))).size).toBe(frames.length)
+      const final = frames.at(-1)!
+      const [original,local] = readingDiagrams(f,final)
+      expect(transform(original.form,original.labelBasis!)).toEqual(transform(f,bases.at(-1)!))
+      expect(transform(local.form,local.labelBasis!)).toEqual(edges[0].form)
+      expect(local.select).toEqual({kind:'edge',basis:ID,side:2})
     }
   })
 
