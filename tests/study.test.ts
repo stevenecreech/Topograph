@@ -4,6 +4,7 @@ import { presets } from '../src/explorer-state'
 import { apply, det, discriminant, evaluate, ID, inverse, mul, transform, type Form, type Mat } from '../src/math/core'
 import { edgeAt, faces, laxVector, vertexKey } from '../src/math/topology'
 import { reduceForm, riverPeriod } from '../src/math/reduction'
+import { matrix } from '../src/notation'
 import { basisAtFace, radialLayout, radialValues } from '../src/topograph/radial-layout'
 import { inlineTeX, landscapeWalk, pathMarks, renderInlineMath } from '../src/study/common'
 import { lessons } from '../src/study/lessons'
@@ -118,6 +119,19 @@ describe('illustrated proofs', () => {
       const prose = [...lesson.bigIdea, ...(lesson.definitions ?? []).flatMap(group => group.entries.map(([, meaning]) => meaning))]
       if (lesson.result) prose.push(lesson.result.statement)
       for (const paragraph of prose) expectTypesetParagraph(paragraph)
+    }
+  })
+
+  it('labels the current edge on each step around a face', () => {
+    const lesson = lessons.find(l=>l.slug==='face-rule')!
+    for (const form of [lesson.form,[1n,-3n,2n],[0n,5n,0n]] as const) {
+      for (const [i,frame] of lesson.frames(form,0).entries()) {
+        const n = BigInt(i)
+        const basis:Mat = [1n,n,0n,1n]
+        expect(frame.select).toEqual({kind:'edge',basis,side:2})
+        expect(frame.labelBasis).toEqual(basis)
+        expect(transform(form,frame.labelBasis!)).toEqual([form[0],form[1]+2n*n*form[0],evaluate(form,[n,1n])])
+      }
     }
   })
 
@@ -279,6 +293,15 @@ describe('illustrated proofs', () => {
     }
   })
 
+  it('shows every possible river triple at discriminant 8 before walking their period', () => {
+    const chapter = lessons.find(l=>l.slug==='river-labels')!
+    const diagrams = chapter.frames(chapter.form,0).slice(1).flatMap(frame=>readingDiagrams(chapter.form,frame))
+    const candidates = diagrams.map(({form,labelBasis}) => transform(form,labelBasis!))
+    expect(candidates.every(([A,t,B])=>A>0n && B<0n && t*t-4n*A*B===8n)).toBe(true)
+    const walked = riverPeriod(chapter.form).edges.map(e=>String(e.form)).sort()
+    expect(candidates.map(String).sort()).toEqual(walked)
+  })
+
   it('shows each river edge through the first repeated labels on a distinct final edge', () => {
     const lesson = lessons.find(l=>l.slug==='rivers')!
     for (const f of [lesson.form,[1n,4n,2n],[1n,0n,-61n]] as const) {
@@ -292,10 +315,34 @@ describe('illustrated proofs', () => {
       expect(bases.at(-1)).toEqual(mul(automorph,bases[0]))
       expect(new Set(bases.map(b=>faces(b).slice(0,2).join('/'))).size).toBe(frames.length)
       const final = frames.at(-1)!
+      expect(final.tex).toContain(matrix(automorph))
+      expect(transform(f,automorph)).toEqual(f)
       const [original,local] = readingDiagrams(f,final)
       expect(transform(original.form,original.labelBasis!)).toEqual(transform(f,bases.at(-1)!))
       expect(transform(local.form,local.labelBasis!)).toEqual(edges[0].form)
       expect(local.select).toEqual({kind:'edge',basis:ID,side:2})
+    }
+  })
+
+  it('reaches the first new Pell solution before its home triple returns', () => {
+    const lesson = lessons.find(l=>l.slug==='pell')!
+    for (const [N,expected] of [[2n,[3n,2n]],[3n,[2n,1n]],[61n,[1766319049n,226153980n]]] as const) {
+      const f:Form = [1n,0n,-N]
+      const [,arrival,first,second] = lesson.frames(f,0)
+      const firstNewFace = riverPeriod(f).edges.find(({form,matrix})=>form[0]===1n && matrix[2]!==0n)!
+      expect(arrival.compareInBasis).toEqual(firstNewFace.matrix)
+      expect(apply(firstNewFace.matrix,[1n,0n])).toEqual(expected)
+      expect(firstNewFace.form[1]).toBeLessThan(0n)
+      const M = first.compareInBasis!
+      expect(transform(f,M)).toEqual(f)
+      expect(apply(M,[1n,0n])).toEqual(expected)
+      expect(second.compareInBasis).toEqual(mul(M,M))
+      for (const frame of [arrival,first,second]) {
+        expect(frame.form).toEqual(f)
+        const v = apply(frame.compareInBasis!,[1n,0n])
+        expect(evaluate(f,v)).toBe(1n)
+        expect(frame.tex).toContain(String(v[0]))
+      }
     }
   })
 
@@ -307,6 +354,33 @@ describe('illustrated proofs', () => {
       expect(transform(form,end)).toEqual(reduceForm([1n,0n,-2n]).form)
       expect(walk.path[0]).toEqual(ID)
     }
+  })
+
+  it('reads the reducible normal form from the lake at the end of the illustrated walk', () => {
+    const start = lessons.findIndex(l=>l.slug==='river-at-a-lake')
+    const [shore,walk,classification] = lessons.slice(start,start+3)
+    expect([shore.slug,walk.slug,classification.slug]).toEqual(['river-at-a-lake','reducible','reducible-classes'])
+    for (const f of [walk.form,[1n,0n,-1n],[6n,2n,-4n],[0n,-4n,0n]] as const) {
+      const frames = walk.frames(f,0)
+      const normal = classification.frames(f,0)[0].compareInBasis!
+      const [a,n,c] = transform(f,normal)
+      expect(c).toBe(0n)
+      expect(det(normal)).toBe(1n)
+      if (a===0n) {
+        expect(frames).toHaveLength(1)
+        expect(frames[0].marks?.map(mark=>mark.kind==='face' && evaluate(f,mark.vector))).toEqual([0n,0n])
+        continue
+      }
+      const triples = frames.slice(1).map(frame=>transform(f,frame.labelBasis!))
+      const [A,t,B] = triples[0]
+      expect(A+B-t).toBe(0n)
+      expect(triples.at(-1)).toEqual([a,n-2n*a,a-n])
+      expect(new Set(triples.map(String)).size).toBe(triples.length)
+      expect(frames.at(-1)!.marks).toContainEqual({kind:'face',vector:laxVector(apply(normal,[0n,1n]))})
+    }
+    const reflection = classification.frames(classification.form,0).at(-1)!
+    expect(det(reflection.compareInBasis!)).toBe(-1n)
+    expect(transform(reflection.form!,reflection.compareInBasis!)).toEqual([3n,5n,0n])
   })
 
   it('joins both home walks at the same feature under the actual matrix witness', () => {

@@ -28,6 +28,7 @@
 .reading-panel { min-width:0; display:flex; flex-direction:column; }
 .reading-panel .study-plate-head { flex:1; }
 .diagram-form { min-width:0; max-width:100%; }
+.reading-selection { display:block; max-width:100%; overflow-x:auto; padding-block:.2rem; font-size:.88rem; }
 .reading-panel .study-graph { cursor:grab; }
 .reading-panel .study-graph.is-panning { cursor:grabbing; }
 .reading-recenter { align-self:flex-end; margin-top:.4rem; }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { ID, type Form } from '../src/math/core'
-import { crossEdge, edgeAt, faceAddress, faces } from '../src/math/topology'
+import { ID, type Form, type Mat } from '../src/math/core'
+import { crossEdge, descend, edgeAt, faceAddress, faces, vertexKey } from '../src/math/topology'
 import { pointInRegion, radialLayout, radialValues, turnInDiagram } from '../src/topograph/radial-layout'
+import { descentTrail } from '../src/topograph/walk'
 
 describe('radial topograph geometry', () => {
   it('places the first coordinate face above the home edge and the second below it', () => {
@@ -76,5 +77,44 @@ describe('radial topograph geometry', () => {
     expect(adjacent.edges.find(({edge}) => edge.start.depth === 0 && edge.side === 2)?.shore).toBe(true)
     expect(radialValues([0n,0n,0n], layout).edges.some(e => e.shore)).toBe(false)
     expect(radialValues([1n,0n,-2n], layout).edges.some(e => e.shore)).toBe(false)
+  })
+})
+
+describe('the selected face’s descent trail', () => {
+  it('draws consecutive edges from the starting vertex through the arrival landmark on either bank', () => {
+    const start: Mat = [1n, 4n, 0n, 1n]
+    const forms: Form[] = [[1n,0n,1n], [-1n,0n,-1n], [1n,1n,1n], [1n,0n,-2n], [-1n,0n,2n], [1n,0n,0n], [1n,0n,-1n]]
+    for (const f of forms) {
+      const walk = descend(f, start)
+      const trail = descentTrail(f, start, 8)
+      expect(walk.steps).toBeGreaterThan(0n)
+      expect(trail.arrivalVisible).toBe(true)
+      let current = start
+      const edges = trail.marks.filter(mark => mark.kind === 'edge')
+      expect(BigInt(edges.length)).toBe(walk.steps)
+      for (const mark of edges) {
+        expect(vertexKey(mark.basis)).toBe(vertexKey(current))
+        current = crossEdge(current, mark.side)
+      }
+      expect(vertexKey(current)).toBe(vertexKey(walk.basis))
+      expect(trail.marks.at(-1)).toEqual({kind:'vertex', basis:walk.basis})
+    }
+  })
+
+  it('marks an immediate arrival and leaves the zero form without a trail', () => {
+    const weir = descentTrail([0n,1n,0n], ID, 1)
+    expect(weir.name).toBe('weir (or double lake)')
+    expect(weir.marks).toEqual([{kind:'vertex', basis:ID}])
+    expect(descentTrail([0n,0n,0n], ID, 1).marks).toEqual([])
+  })
+
+  it('draws through the boundary stub and can locate a distant well without expanding the entire walk', () => {
+    const n = 10n ** 60n
+    const trail = descentTrail([n*n + 1n,-2n*n,1n], ID, 4)
+    expect(trail.arrivalVisible).toBe(false)
+    expect(trail.marks.map(mark => mark.kind)).toEqual(Array(5).fill('edge'))
+    expect(trail.feature.kind).toBe('edge')
+    expect(trail.basis).toEqual([1n,0n,n-1n,1n])
+    expect(trail.caption).toContain(String(n-1n) + ' edges')
   })
 })

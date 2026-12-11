@@ -13,6 +13,7 @@ import { renderStudy } from './study/router'
 import './study/study.css'
 import { renderRadial } from './topograph/radial'
 import { renderFigureLegend } from './topograph/legend'
+import { descentTrail, landmarkSelection } from './topograph/walk'
 import { basisForEdge, edgeDiagramLabels } from './topograph/edge-notation'
 import { figureCaption } from './topograph/caption'
 import { showSelection } from './inspector'
@@ -89,12 +90,32 @@ function selectedAnchor() {
   return { x:Number(face?.dataset.anchorX ?? 0), y:Number(face?.dataset.anchorY ?? 0) }
 }
 
-function centerCamera(zoom: number, animate = false) {
-  const { x, y } = selectedAnchor()
-  state = { ...state, camera:{ x:-x * zoom, y:-y * zoom, zoom } }
+function moveCamera(next: ExplorerState['camera'], animate: boolean) {
+  state = { ...state, camera:next }
   camera.setCamera(state.camera, animate)
   updateAddress('replace')
   updateLinks()
+}
+
+function centerCamera(zoom: number, animate = false) {
+  const { x, y } = selectedAnchor()
+  moveCamera({x:-x * zoom, y:-y * zoom, zoom}, animate)
+}
+
+function fitDescent() {
+  const anchor = selectedAnchor()
+  let left = anchor.x, right = anchor.x, top = anchor.y, bottom = anchor.y
+  for (const item of svg.querySelectorAll<SVGGraphicsElement>('.topo-edge.is-highlighted .topo-line, .topo-well-ring')) {
+    const box = item.getBBox()
+    left = Math.min(left, box.x)
+    right = Math.max(right, box.x + box.width)
+    top = Math.min(top, box.y)
+    bottom = Math.max(bottom, box.y + box.height)
+  }
+  // Leave space around the line ends for the face label and the arrival marker.
+  const view = svg.viewBox.baseVal
+  const zoom = Math.max(MIN_ZOOM, Math.min(1, view.width/(right-left+80), view.height/(bottom-top+80)))
+  moveCamera({x:-(left+right)*zoom/2, y:-(top+bottom)*zoom/2, zoom}, true)
 }
 
 function inspect(selection: Selection, point?: {x:number; y:number}) {
@@ -120,12 +141,7 @@ function inspect(selection: Selection, point?: {x:number; y:number}) {
 
 function inspectLandmark() {
   const { basis, landmark } = descend(state.form, state.focus)
-  let selection: Selection
-  if (landmark.kind === 'double-well') selection = { kind:'edge', basis, side:landmark.edge }
-  else if (landmark.kind === 'river') selection = { kind:'edge', basis, side:landmark.riverEdges[0] }
-  else if (landmark.kind === 'lake') selection = { kind:'face', vector: faces(basis)[landmark.lakeFaces[0]] }
-  else if (landmark.kind === 'zero') selection = { kind:'face', vector: faces(basis)[0] }
-  else selection = { kind:'vertex', basis }
+  const selection = landmarkSelection(basis, landmark)
   navigate({ ...state, selection, focus:basis, camera:defaultState().camera })
   restoreFocus(find('#inspector-title'), narrow.matches)
 }
@@ -138,13 +154,30 @@ const typeLabels = {
 
 function renderFigure() {
   const { form, focus, depth, labels, selection } = state
+  const trail = state.route === 'explore' && selection?.kind === 'face' ? descentTrail(form, focus, depth) : undefined
   const namedBasis = selection?.kind === 'edge' ? basisForEdge(selection.basis,selection.side) :
     selection?.kind === 'vertex' ? selection.basis : undefined
   const world = renderRadial(svg, { form, focus, depth, labels, selected:selection, onSelect:inspect,
-    valueLabels:namedBasis && edgeDiagramLabels(form,namedBasis) })
+    highlights:trail?.marks, valueLabels:namedBasis && edgeDiagramLabels(form,namedBasis) })
   camera.setWorld(world)
-  renderFigureLegend(find('#legend'), world)
+  renderFigureLegend(find('#legend'), world, trail ? 'Descent' : undefined)
   camera.setCamera(state.camera)
+  const caption = find('#figure-caption')
+  caption.textContent = trail?.caption ?? figureCaption(form, focus, selection)
+  if (trail && !trail.arrivalVisible) {
+    const link = document.createElement('a')
+    link.href = toHash({...state, focus:trail.basis, selection:trail.feature, camera:defaultState().camera})
+    link.textContent = 'Show the ' + trail.name
+    caption.append(' ', link)
+  } else if (trail && trail.marks.some(mark => mark.kind === 'edge')) {
+    const fit = document.createElement('button')
+    fit.type = 'button'
+    fit.className = 'text-button'
+    fit.textContent = 'View full path'
+    fit.setAttribute('aria-controls', 'figure')
+    fit.onclick = fitDescent
+    caption.append(' ', fit)
+  }
 }
 
 function render(formChanged = true) {
@@ -153,6 +186,13 @@ function render(formChanged = true) {
   find('#app').hidden = false
   for (const link of document.querySelectorAll('[data-section]')) link.removeAttribute('aria-current')
   const home = state.route === 'home'
+  // A shared link from Read or Tools can select a face away from its focus.
+  // Use the same incident vertex that clicking this face in Explore would pick.
+  if (!home && selection?.kind === 'face' && !faces(state.focus).some(v => v.join() === selection.vector.join())) {
+    const focus = basisAtFace(selection.vector, radialLayout(state.focus, state.depth))
+    state = {...state, focus, camera:{x:0, y:0, zoom:state.camera.zoom}}
+    updateAddress('replace')
+  }
   const type = formType(form)
   const definite = type === 'positive definite' || type === 'negative definite'
   const preset = presets.find(p => p.form.join() === form.join())
@@ -178,7 +218,8 @@ function render(formChanged = true) {
   find('#form-type').textContent = typeLabels[type]
   katex.render('f(x,y)=' + formTeX(form), find('#plate-form'))
   katex.render('D(f)=' + discriminant(form), find('#plate-discriminant'))
-  find('#figure-caption').textContent = figureCaption(form, state.focus, selection)
+  find('#gestures').textContent = home ? 'Select a face to center it · Drag to pan · Scroll or pinch to zoom' :
+    'Select a face to trace its descent · Drag to pan · Scroll or pinch to zoom'
   const common = content(form)
   find('#form-data').textContent = common === 1n ? 'Primitive form · content 1' : 'Imprimitive form · content ' + common
   const water = type === 'split' || type === 'semidefinite' || type === 'zero'

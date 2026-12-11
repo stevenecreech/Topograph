@@ -109,7 +109,7 @@ function classProof(d:bigint,params:URLSearchParams,root:HTMLElement) {
   <div class="class-count-proof">${enumeration}${reflectionCount(classes)}</div>
   <div class="class-grid" data-figure-group>${shown.map((f,i)=>`<figure><div class="study-plate-head"><a href="${explorer(f,descend(f).basis)}">${triple(f)}</a>${diagramForm(f)}</div><div data-class="${i}"></div>${i===0?toolFigureHelp():''}<figcaption>${describeClass(f,d)}</figcaption></figure>`).join('')}</div>
   ${pages>1?pager(page,pages,'Page'):''}${d===0n?'<a href="#/explore?f=0,0,0">Explore the zero form</a>':''}
-  <p class="tool-reading"><a href="#/proofs/class-number">What is the class number?</a> · <a href="#/proofs/${d===0n?'lakes':isSquare(d)?'reducible':d>0n?'rivers':'classes'}">Read the classification</a> · <a href="#/proofs/unbounded">Why class numbers are unbounded</a></p>`)
+  <p class="tool-reading"><a href="#/proofs/class-number">What is the class number?</a> · <a href="#/proofs/${d===0n?'lakes':isSquare(d)?'reducible-classes':d>0n?'rivers':'classes'}">Read the classification</a> · <a href="#/proofs/unbounded">Why class numbers are unbounded</a></p>`)
   shown.forEach((f,i)=>{
     const basis=descend(f).basis
     toolFigure(root.querySelector('[data-class="'+i+'"]')!,f,basis,{

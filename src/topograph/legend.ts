@@ -11,7 +11,7 @@ const entries = [
 ] as const
 
 /** Paired diagrams and class lists share a key for the features in the group. */
-export function renderFigureLegend(host: HTMLElement, diagrams: ParentNode) {
+export function renderFigureLegend(host: HTMLElement, diagrams: ParentNode, markLabel = 'Path or mark') {
   host.innerHTML = entries.filter(([,selector]) => diagrams.querySelector(selector))
-    .map(([key,,label,symbol]) => `<span><i class="key-${key}" aria-hidden="true">${symbol}</i>${label}</span>`).join('')
+    .map(([key,,label,symbol]) => `<span><i class="key-${key}" aria-hidden="true">${symbol}</i>${key === 'mark' ? markLabel : label}</span>`).join('')
 }

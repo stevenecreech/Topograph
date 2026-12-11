@@ -31,7 +31,7 @@ export function showSelection(title: HTMLElement, body: HTMLElement, selection: 
     row('Lax primitive vector', column(v))
     row('Value', `f\\!${column(v,false)}=${value}`)
     row('Farey fraction', y === 0n ? '\\infty' : `\\tfrac{${y < 0n ? -x : x}}{${y < 0n ? -y : y}}`)
-    row('Path from root', route, false)
+    row('Address from home', route, false)
     note.textContent = 'Opposite vectors give the same face and the same value.'
   } else if (selection.kind === 'edge') {
     const basis = basisForEdge(selection.basis,selection.side)

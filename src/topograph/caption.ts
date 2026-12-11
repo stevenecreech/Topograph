@@ -28,7 +28,7 @@ export function figureCaption(f: Form, focus: Mat, selected: Selection | null): 
   const [a, h, b] = edge.form
   if (edge.river) return `The faces valued ${number(a)} and ${number(b)} have opposite signs. The river follows their shared edge.`
   if (a === 0n && b === 0n) {
-    return h === 0n ? 'Every face has value zero for this form.' : 'Two zero faces share this edge. Their lakes touch here.'
+    return h === 0n ? 'Every face has value zero for this form.' : 'The two lakes share this edge, forming a weir (or double lake).'
   }
   if (a === 0n || b === 0n) return `The zero face is a lake. The neighboring face at this edge has value ${number(a + b)}.`
   if (h === 0n) return `Both end faces have value ${number(a + b)}. Their equal values give the edge its label 0.`

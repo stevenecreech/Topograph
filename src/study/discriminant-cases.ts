@@ -17,7 +17,7 @@ export const semidefiniteCriterion: Lesson = {
       compareWith:{form:[-2n,-4n,-2n],marks:[face([1n,0n])]}},
   ],
   proof:()=>[
-    {title:'A zero discriminant gives a square',text:T`If $D(f)=0$ and $a\ne0$, completing the square gives the identity below. The sign away from $2ax+by=0$ is the sign of $a$. If $a=0$, then $b=0$ and the nonzero form is $cy^2$, with zero line $y=0$.`,
+    {title:'A zero discriminant gives a multiple of a square',text:T`If $D(f)=0$ and $a\ne0$, completing the square gives the identity below. The sign away from $2ax+by=0$ is the sign of $a$. If $a=0$, then $b=0$ and the nonzero form is $cy^2$, with zero line $y=0$.`,
       tex:T`4af(x,y)=(2ax+by)^2`,select:face([1n,-1n])},
     {title:'Use the sign and the zero',text:T`Suppose $a\ne0$. The two values below cannot have opposite signs, so $D(f)\le0$. Since $f$ vanishes at a nonzero vector, the <a href="#/proofs/definiteness">definiteness criterion</a> rules out $D(f)<0$. If $a=0$, then $f(x,1)=bx+c$ takes both signs unless $b=0$, which again gives $D(f)=0$.`,
       tex:T`f(1,0)=a,\qquad f(-b,2a)=-aD(f)`,marks:[face([1n,0n]),face([1n,-1n])]},

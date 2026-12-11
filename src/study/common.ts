@@ -1,9 +1,11 @@
 import katex from 'katex'
 import { defaultState, formTeX, toHash, type Selection } from '../explorer-state'
 import { abs, det, discriminant, ID, inverse, mul, transform, type Form, type Mat, type Vec } from '../math/core'
-import { crossEdge, descend, faces, laxVector, SIDES, vertexKey } from '../math/topology'
+import { descend, faces, laxVector } from '../math/topology'
 import { reduceForm } from '../math/reduction'
 import { basisAtFace } from '../topograph/radial-layout'
+import { landmarkName } from '../topograph/walk'
+export { landmarkName, pathMarks } from '../topograph/walk'
 
 export const math = (tex: string) => katex.renderToString(tex)
 // Compose tool prose with the same inline TeX delimiters as the reading chapters.
@@ -38,26 +40,6 @@ export function explorer(f: Form, focus: Mat = ID, selection: Selection | null =
 }
 export function faceLink(f:Form, v:Vec) {
   return explorer(f,basisAtFace(v),{kind:'face',vector:v})+'&center=face'
-}
-
-export function pathMarks(path: Mat[]): Selection[] {
-  const result: Selection[] = []
-  for (let i=1; i<path.length; i++) {
-    const basis = path[i-1], next = vertexKey(path[i])
-    const side = SIDES.find(s => vertexKey(crossEdge(basis,s)) === next)
-    if (side !== undefined) result.push({kind:'edge',basis,side})
-  }
-  return result
-}
-
-export function landmarkName(f: Form, mark: ReturnType<typeof descend>['landmark']) {
-  switch (mark.kind) {
-    case 'simple-well': return f[0]<0n ? 'simple well of −f' : 'simple well'
-    case 'double-well': return f[0]<0n ? 'double well of −f' : 'double well'
-    case 'river': return 'river'
-    case 'lake': return mark.lakeFaces.length === 2 ? 'adjacent lakes' : 'lake shore'
-    case 'zero': return 'zero form'
-  }
 }
 
 export function markAt(f:Form,basis:Mat): Selection {

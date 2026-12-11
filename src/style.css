@@ -89,7 +89,7 @@ h1 { font-size: clamp(3.3rem, 5.65vw, 6.4rem); line-height: 1.035; letter-spacin
 #zoom-percent { min-width: 3rem; text-align: center; color: var(--muted); font-size: .79rem; font-variant-numeric: tabular-nums; }
 .camera-controls .reset-control { margin-left: .45rem; border-left: 1px solid var(--rule); padding-left: .8rem; font-size: .8rem; }
 figcaption { color: var(--muted); font-size: .78rem; font-style: italic; margin-top: .6rem; }
-.plate #figure-caption { font-size: .9rem; font-style: normal; color: var(--ink); margin-bottom: .2rem; }
+.plate #figure-caption { font-size: .9rem; font-style: normal; color: var(--ink); margin-bottom: .2rem; overflow-wrap: anywhere; }
 .reading-guide { padding: 1.65rem 0 3.2rem; border-top: 1px solid var(--ink); }
 .guide-heading { display: flex; align-items: baseline; gap: 1.3rem; margin-bottom: 1.7rem; }
 .guide-heading h2 { font-size: clamp(1.85rem, 2.55vw, 2.75rem); font-weight: 480; line-height: 1.2; letter-spacing: -.055em; }

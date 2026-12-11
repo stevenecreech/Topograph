@@ -49,7 +49,7 @@ export const presets: readonly Preset[] = [
   { name: 'Pell form for 61', form: [1n, 0n, -61n],
     caption: 'The negative Pell equation has a solution along this river at x = 29718 and y = 3805.' },
   { name: 'Product of coordinates', form: [0n, 1n, 0n],
-    caption: 'The two coordinate faces are lakes that share an edge.' },
+    caption: 'The two coordinate lakes share an edge, forming a weir (or double lake).' },
   { name: 'Difference of squares', form: [1n, 0n, -1n],
     caption: 'The two diagonals give the lakes at the ends of a finite river.' },
   { name: 'A single square', form: [1n, 0n, 0n],

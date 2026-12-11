@@ -230,7 +230,9 @@ export function renderRadial(svg: SVGSVGElement, options: Options): SVGGElement 
     const font = Math.max(9, 13.8 - edge.depth * 0.9)
     const w = display.length * font * 0.65 + 3
     if (w > length * 0.78) continue
-    const offset = well ? 21 : 10
+    // On a diagonal, a horizontal teaching label needs room for its width as well as its height.
+    const clearance = (Math.abs(normal.x)*w + Math.abs(normal.y)*(font+1))/2 + 6
+    const offset = Math.max(well ? 21 : 10, namedLabel ? clearance : 0)
     const offsets = [offset, marked ? -Math.max(offset,17) : -offset]
     // If the midpoint is crowded, try toward the tail first so the label clears the head.
     const shift = signed > 0n ? -.22 : .22
@@ -239,7 +241,7 @@ export function renderRadial(svg: SVGSVGElement, options: Options): SVGGElement 
     })))
     if (well && namedLabel) {
       // A teaching label can sit closer to the line once clear of the double-well marker.
-      for (const along of [.27, -.27]) for (const across of [10, -10]) {
+      for (const along of [.27, -.27]) for (const across of [clearance, -clearance]) {
         positions.push({ x: middle.x + dx * along + normal.x * across, y: middle.y + dy * along + normal.y * across })
       }
     }

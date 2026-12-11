@@ -24,7 +24,7 @@ export const lessons: Lesson[] = [
       statement:T`Fix a basis $v,w$ of $\mathbb Z^2$ and write $A=f(v)$, $B=f(w)$ and $t=f(v+w)-A-B$. In boundary order the neighbors of $\pm v$ have values $f(w+nv)=B+nt+n^2A$ for $n\in\mathbb Z$. The signed edge label at the $n$th neighbor is $t_n=t+2nA$.`,
     },
     proof:()=>[
-      {title:'List the neighbors in order',text:'Fix v and a neighbor w with determinant one. In the basis v,w every other column with determinant one against v has coordinates (n,1). Sign identification covers the opposite orientation as well.',tex:T`w_n=w+nv,\qquad n\in\mathbb Z`,labelBasis:ID,select:face([1n,0n])},
+      {title:'List the neighbors in order',text:T`Choose $w$ with $\det(v,w)=1$. Write any neighbor as $rv+sw$. Its determinant with $v$ is $s=\pm1$. Since the face represents both signs, choose the column with $s=1$. This gives each neighbor exactly once.`,tex:T`w_n=w+nv,\qquad n\in\mathbb Z`,labelBasis:ID,select:face([1n,0n])},
       {title:'Take a finite difference',text:T`In the basis $v,w$ the form is $Ax^2+txy+By^2$. Substituting $(n,1)$ gives the value at $w_n$. The signed edge label is $t_n=f(w_{n+1})-A-f(w_n)$, since $w_{n+1}=w_n+v$. Subtracting consecutive values gives $t_n=t+2nA$.`,tex:T`f(w_n)=B+nt+n^2A,\quad t_n=t+2nA`,labelBasis:ID,select:face([1n,0n])},
     ],
     frames(f) {
@@ -33,12 +33,12 @@ export const lessons: Lesson[] = [
         const neighbor=boundaryAt(f,v,w,n)
         const focus:Mat=[1n,n,0n,1n]
         return {title:['Choose a neighboring column','Take one boundary step','Compare consecutive signed labels'][i],
-          text:['Every column forming a determinant-one basis with v differs from w by an integral multiple of v. Identification up to sign also covers determinant minus one.',
-          'Expand the quadratic form at $w+nv$. The constant, linear and quadratic terms give the entire sequence of neighboring face values.',
-          'Compare the signed edge labels at the first and second steps. Their difference is twice the value on the fixed face. <a href="#/proofs/lake-shore">See what happens when the fixed face is a lake.</a>'][i],
-          tex:[T`f(w)=B=${neighbor.value}`, T`f(w+v)=A+B+t=${neighbor.value}`,
-            T`t_2=t+4A=${neighbor.signedLabel},\quad t_2-t_1=2A=${2n*f[0]}`][i],
-          focus,labelBasis:ID,select:face(v),marks:[face(neighbor.vector)]}
+          text:[T`Keep the horizontal face $v$ fixed. Start with its vertical neighbor $w$. On the highlighted edge, read the value $A=f(v)$ and the signed label $t_0$.`,
+          T`Move to $w_1=w+v$. This was the sum face at the previous edge. Here it is the neighboring face labeled $B$. Read the new signed label $t_1$ on the highlighted edge.`,
+          T`Move once more to $w_2=w+2v$. Compare this edge’s signed label $t_2$ with $t_1$ from the previous step. Their difference is twice the value on the fixed face. <a href="#/proofs/lake-shore">See what happens when the fixed face is a lake.</a>`][i],
+          tex:[T`f(w)=${neighbor.value},\quad t_0=${neighbor.signedLabel}`, T`f(w+v)=f(v)+f(w)+t_0=${neighbor.value},\quad t_1=${neighbor.signedLabel}`,
+            T`t_2=t_0+4A=${neighbor.signedLabel},\quad t_2-t_1=2A=${2n*f[0]}`][i],
+          labelBasis:focus,select:edge(focus),marks:[face(v),face(neighbor.vector)]}
       })
     }},
   {slug:'vertex-rule',title:'Three values determine the arrows',form:hex,accepts:()=>true,labelHomeEdge:'faces',
@@ -78,7 +78,7 @@ export const lessons: Lesson[] = [
     ],
     result:{
       title:'Climbing lemma',
-      statement:T`Suppose the face values are nonnegative. If you cross an edge in the direction of its arrow, the other two edges at the vertex you reach both point away from that vertex.`,
+      statement:T`Cross an edge in the direction of its arrow. If its two side values $A,B$ are nonnegative, both other edges at the vertex you reach point away from that vertex.`,
     },
     frames(f) {
       const {outwardLabels}=vertexRule(f,ID)
@@ -169,14 +169,14 @@ export const lessons: Lesson[] = [
   wellBounds,
   {slug:'representations',title:'Representations by positive definite forms',form:squares,
     bigIdea:[
-      T`A <dfn>primitive representation</dfn> uses a column whose coordinates are coprime. For the sum of two squares, 25 appears at the face with coordinates 3 and 4. The pair with coordinates 5 and 0 also gives 25. To find it on the tree, start at the face of value 1 and scale its vector by 5.`,
+      T`A <dfn>primitive representation</dfn> uses a column whose coordinates are coprime. For $x^2+y^2$, the face $\pm\binom34$ has value $25$. The column $\binom50$ also gives $25$. We recover this second representation from the face $\pm\binom10$ by multiplying its column by $5$.`,
     ],
     result:{
       title:'Proposition (representation by a face)',
       statement:T`A positive definite integral form represents $n>0$ if and only if some face carries $n/k^2$ for a positive integer $k$ with $k^2\mid n$. Only finitely many faces have value at most $n$.`,
     },
     frames:()=>[
-      {title:'Find a primitive face',text:'The highlighted primitive face gives a representation of 25. At a definite well, stop exploring a climbing branch as soon as its new absolute value exceeds the target.',tex:T`3^2+4^2=25`,focus:[3n,-1n,4n,-1n],select:face([3n,4n])},
+      {title:'Find a primitive face',text:T`The highlighted face gives a primitive representation of $25$. Walk outward from the well. Once a newly introduced face exceeds $25$, every new face farther along that branch also exceeds $25$.`,tex:T`3^2+4^2=25`,focus:[3n,-1n,4n,-1n],select:face([3n,4n])},
       {title:'Restore the common factor',text:'A pair with greatest common divisor k gives k² times its primitive value. Here the coordinate face gives an additional imprimitive solution. Zero always has the origin as a solution.',tex:T`f(5,0)=5^2f(1,0)=25`,select:face([1n,0n])},
       {title:'Know when the search is finished',text:'Start with the faces at the well. Down every outward branch each newly introduced integer value grows strictly, so a bound of n cuts off that branch after at most n increasing steps. For each divisor k² of n, repeat the primitive search at n/k². For a positive definite form, zero occurs only at the origin and negative targets never occur.',tex:T`n=25,\quad k=1,5,\quad n/k^2=25,1`,select:edge()},
     ]},

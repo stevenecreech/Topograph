@@ -2,9 +2,10 @@ import { formText, type Selection } from '../explorer-state'
 import { apply, det, evaluate, ID, inverse, mul, transform, type Form, type Mat } from '../math/core'
 import { faceAddress, faces, laxVector } from '../math/topology'
 import { createCamera } from '../topograph/camera'
+import { column } from '../notation'
 import { renderRadial } from '../topograph/radial'
 import { renderFigureLegend } from '../topograph/legend'
-import { diagramForm, explorer, faceLink, renderInlineMath } from './common'
+import { diagramForm, explorer, faceLink, math, renderInlineMath } from './common'
 import { edgeDiagramLabels } from '../topograph/edge-notation'
 import type { Frame, Lesson } from './lesson'
 
@@ -96,10 +97,19 @@ export function renderReadingFigures(host: HTMLElement, form: Form, frame: Frame
       valueLabels:labelHomeEdge === 'faces' ? labels?.filter(label => label.at.kind === 'face') : labels,
     })
     const link = panel.querySelector('a')!
-    const detail = distant ?? (diagram.select?.kind === 'face' && !world.querySelector('.is-selected .topo-value') ? diagram.select : undefined)
+    const unlabeledFace = diagram.select?.kind === 'face' && !world.querySelector('.is-selected .topo-value') ? diagram.select : undefined
+    if (unlabeledFace) {
+      const readout = document.createElement('span')
+      readout.className = 'reading-selection'
+      const value = evaluate(diagram.form,unlabeledFace.vector)
+      const symbol = i===0 ? 'f' : 'g'
+      readout.innerHTML = 'Selected face '+math(symbol+'\\!\\left('+column(unlabeledFace.vector)+'\\right)='+value)
+      panel.querySelector('.diagram-form')!.append(readout)
+    }
+    const detail = unlabeledFace ?? distant
     if (detail?.kind === 'face') {
       link.href = faceLink(diagram.form,detail.vector)
-      link.textContent = 'Explore face of value '+evaluate(diagram.form,detail.vector)
+      link.textContent = unlabeledFace ? 'Explore selected face' : 'Explore face of value '+evaluate(diagram.form,detail.vector)
     } else if (detail) {
       link.href = explorer(diagram.form,detail.basis,detail)
       link.textContent = 'Explore distant '+detail.kind

@@ -18,6 +18,7 @@ export function reading(root:HTMLElement, slug:string, params:URLSearchParams) {
   let f=lesson.form
   const examples = [...presets.map(p => p.form), [0n,0n,0n] as const]
   const options = lesson.accepts ? examples.filter(lesson.accepts) : []
+  if (lesson.accepts && !options.some(q=>q.join()===lesson.form.join())) options.unshift(lesson.form)
   if(lesson.accepts && params.has('f')) {
     try { const chosen=parseForm(params.get('f')!); if(lesson.accepts(chosen) && chosen.every(c=>c>=-100n && c<=100n)) f=chosen } catch { /* Use the chapter example. */ }
   }
@@ -60,7 +61,7 @@ export function reading(root:HTMLElement, slug:string, params:URLSearchParams) {
     <article class="proof-plate">${glossary}<figure><div data-reading-figures></div>
     <figcaption><h2>${s.title}</h2>${paragraphs(s.text.split('\n\n'))}<div class="display-math">${math(s.tex)}</div>${detail}</figcaption></figure>
     ${pager(i,frames.length)}${chapterNav}
-    <p class="study-sources">Further reading · <a href="https://pi.math.cornell.edu/~hatcher/TN/TNpage.html">Hatcher, <i>Topology of Numbers</i></a> · <a href="https://arxiv.org/abs/2408.14405">O’Sullivan on topographs and class numbers</a>${lesson.slug==='river-bounds'?' · <a href="https://escholarship.org/uc/item/4583z8xv">Milea, Shelley, and Weissman on the riverbend bound</a>':''}${lesson.slug==='two-squares'?' · <a href="https://crypto.stanford.edu/pbc/notes/numbertheory/form.html">The discriminant −4 argument</a>':''}${lesson.slug==='prime-forms'?' · <a href="https://math.uchicago.edu/~may/REU2018/REUPapers/Skenderi.pdf">Skenderi on primes represented by quadratic forms</a>':''}</p></article></div>`
+    <p class="study-sources">Further reading · <a href="https://pi.math.cornell.edu/~hatcher/TN/TNpage.html">Hatcher, <i>Topology of Numbers</i></a> · <a href="https://arxiv.org/abs/2408.14405">O’Sullivan on topographs and class numbers</a>${lesson.slug==='river-bounds'?' · <a href="https://arxiv.org/pdf/1809.04181#page=4">Milea, Shelley, and Weissman on the riverbend bound</a>':''}${lesson.slug==='two-squares'?' · <a href="https://crypto.stanford.edu/pbc/notes/numbertheory/form.html">The discriminant −4 argument</a>':''}${lesson.slug==='prime-forms'?' · <a href="https://math.uchicago.edu/~may/REU2018/REUPapers/Skenderi.pdf">Skenderi on primes represented by quadratic forms</a>':''}</p></article></div>`
   renderReadingFigures(root.querySelector<HTMLElement>('[data-reading-figures]')!,f,s,lesson.labelHomeEdge)
   root.querySelector<HTMLSelectElement>('#chapter')!.onchange=e=>{location.hash='#/proofs/'+(e.target as HTMLSelectElement).value}
   const formSelect=root.querySelector<HTMLSelectElement>('#reading-form')

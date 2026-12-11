@@ -1,13 +1,15 @@
-import { abs, apply, discriminant, isSquare, mul, type Form, type Mat, type Vec } from '../math/core'
-import { descend, laxVector } from '../math/topology'
-import { equivalence, isotropicVectors, reduceForm, riverPeriod, splitRiver } from '../math/reduction'
+import { abs, apply, discriminant, isSquare, type Form, type Mat, type Vec } from '../math/core'
+import { laxVector } from '../math/topology'
+import { equivalence, isotropicVectors } from '../math/reduction'
 import { basisAtFace } from '../topograph/radial-layout'
 import { column, matrix } from '../notation'
 import { slopePolynomialTeX } from '../explorer-state'
+import { infiniteRiver, finiteRiverLabels } from './river-foundations'
 import { periodicRiver } from './periodic-river'
-import { markAt } from './common'
+import { pellFromRiver } from './pell-from-river'
+import { riverAtLake, lakeToLake, reducibleClasses } from './reducible-forms'
 import { indefiniteCriterion, reducibilityCriterion, semidefiniteCriterion } from './discriminant-cases'
-import { T, squares, pell, face, edge, vertex, river, type Lesson } from './lesson'
+import { T, squares, face, edge, type Lesson } from './lesson'
 
 const lakeBasis: Mat = [1n,-1n,0n,1n]
 const verticalShore = {
@@ -92,7 +94,7 @@ export const applications: Lesson[] = [
     ]},
   {slug:'semidefinite',title:'The semidefinite normal form at a lake',form:[2n,4n,2n],
     bigIdea:[
-      T`Use the direction of the single lake as a coordinate axis. The value on its shore then determines every integer represented by the form.`,
+      T`For a nonzero form of discriminant zero, use the direction of its single lake as the second coordinate axis. The shore has a constant value $k$. In these coordinates the form is $kx^2$, so that one shore value determines every integer it represents.`,
     ],
     result:{
       title:'Proposition (semidefinite normal form)',
@@ -100,11 +102,12 @@ export const applications: Lesson[] = [
     },
     frames:()=>[
       {title:'Find the repeated zero line',text:'Here the form is twice the square of x + y. Its one primitive zero direction up to sign labels the lake. The nearby face of value 2 gives a point off the line.',tex:T`2x^2+4xy+2y^2=2(x+y)^2,\quad v=\pm\binom{1}{-1}`,select:face([1n,-1n])},
-      {title:'Use the lake as a coordinate axis',text:'Complete the primitive zero vector to a basis as the second column. The transformed form has c = 0. Its discriminant is zero, forcing b = 0 as well. Positivity away from the null line gives k > 0.',tex:T`M=\begin{pmatrix}1&-1\\0&1\end{pmatrix},\quad [2,4,2]\circ M=[2,0,0]`,focus:lakeBasis,select:edge(lakeBasis),marks:[face([1n,-1n])],compareInBasis:lakeBasis},
+      {title:'Use the lake as a coordinate axis',text:T`Complete the primitive lake column to a determinant-one basis, placing it second. The new form has $c=0$. Its discriminant is then $b^2=0$, so only the coefficient $k$ of $x^2$ remains. It is positive here. An integral change of basis and its integral inverse preserve the gcd of the coefficients, hence $k$ is the original content. For a negative semidefinite form, $k$ is the negative of its content.`,tex:T`M=\begin{pmatrix}1&-1\\0&1\end{pmatrix},\quad [2,4,2]\circ M=[2,0,0]`,focus:lakeBasis,select:edge(lakeBasis),marks:[face([1n,-1n])],compareInBasis:lakeBasis},
       {title:'Read the values and the class',text:T`A change of basis maps $\mathbb Z^2$ bijectively to itself, so $kx^2$ represents precisely $k$ times the integer squares. Every neighbor of its lake has value k. Its content is k, distinguishing the classes. Negating the form gives the negative semidefinite case.`,tex:T`f\sim kx^2,\qquad f(\mathbb Z^2)=\{km^2:m\in\mathbb Z\}`,focus:lakeBasis,select:face([1n,-1n]),compareInBasis:lakeBasis},
     ]},
   indefiniteCriterion,
-  periodicRiver,
+  infiniteRiver,
+  finiteRiverLabels,
   {slug:'river-bounds',title:'Discriminant bounds at a river bend',form:[1n,1n,-1n],labelHomeEdge:true,
     bigIdea:[
       T`Follow the turns of the river until a left turn gives way to a right turn, or vice versa. At the edge between them, both the side faces and the end faces have opposite signs in pairs. Use the signs of all four labels to bound the smallest of their magnitudes.`,
@@ -114,44 +117,15 @@ export const applications: Lesson[] = [
       statement:T`Let $f$ be an integral binary quadratic form with positive nonsquare discriminant $D(f)$. At any bend in its river, at least one of the four adjacent faces represents an integer $m$ with $0<|m|\le\sqrt{D(f)/5}$. The bound is sharp for $x^2+xy-y^2$.`,
     },
     frames:()=>[
-      {title:'Bound the labels along a river',text:'Now switch to a form of positive nonsquare discriminant. Across a river edge the side values $A$ and $B$ have opposite signs. In the identity below both terms on the right are nonnegative, and the product term is positive. Only finitely many integer triples can occur along the river.',tex:T`D(f)=t^2+4|AB|,\quad 1\le |AB|\le D(f)/4`,form:[1n,1n,-1n],select:edge(),marks:[face([1n,0n]),face([0n,1n])]},
-      {title:'Find a bend where the turn changes',text:'Look for a river edge whose two end faces have opposite signs as well. Such an edge must occur. If the river always turned around the same bank face v, its neighbors w + nv would eventually have the sign of f(v), ending the river. Here $A=1$, $B=-1$, $C=-1$, and $D=1$.',tex:T`\begin{gathered}C=A+B-t,\quad D=A+B+t\\D(f)=(A-B)^2-CD\end{gathered}`,form:[1n,1n,-1n],select:edge(),marks:[face([1n,1n]),face([1n,-1n])]},
+      {title:'Look at the two ends of a river edge',text:T`Every river edge has opposite signs on its banks. At a bend the end faces $C$ and $D$ also have opposite signs. Here the bank values are $A=1$ and $B=-1$. Use their sum and the signed edge label $t=1$ to read the two ends.`,tex:T`C=A+B-t=-1,\qquad D=A+B+t=1`,form:[1n,1n,-1n],select:edge(),marks:[face([1n,0n]),face([0n,1n])]},
+      {title:'Find a bend where the turn changes',text:T`Why must a bend occur? If the river always turned around one bank face $v$, its neighbors $w+nv$ would eventually have the sign of $f(v)$. The river must turn the other way. At that bend $CD<0$, and the four labels give the discriminant identity below.`,tex:T`\begin{gathered}C=A+B-t,\quad D=A+B+t\\D(f)=(A-B)^2-CD\end{gathered}`,form:[1n,1n,-1n],select:edge(),marks:[face([1n,1n]),face([1n,-1n])]},
       {title:'Bound a represented value at the bend',text:'Let m be the smallest absolute value of these four faces. The opposite signs on the sides give $|A-B|\\ge 2m$. The opposite signs at the ends give $-CD\\ge m^2$. At least one of the four faces therefore represents a nonzero integer of magnitude at most $\\sqrt{D(f)/5}$. This example attains equality.',tex:T`D(f)\ge (2m)^2+m^2=5m^2,\quad D(f)=5,\quad m=1`,form:[1n,1n,-1n],select:edge(),marks:[face([1n,0n]),face([0n,1n]),face([1n,1n]),face([1n,-1n])]},
     ]},
-  {slug:'pell',title:'Pell’s equation from a river period',form:pell,accepts:river,
-    bigIdea:[
-      T`After one period the same coefficients appear at an oriented river edge, with a new pair of basis vectors. Read the two bases to find the matrix that shifts the river. Such a symmetry of the form is an <dfn>automorphism</dfn>.`,
-      T`For $x^2-2y^2$, start on the horizontal face of value 1. Where does the shift send that face, and what do its new coordinates tell us about Pell’s equation?`,
-    ],
-    result:{
-      title:'Theorem (the period shift)',
-      statement:T`For an integral form $f$ of positive nonsquare discriminant, translation by a full river period gives an infinite-order matrix $M\in\mathrm{SL}_2(\mathbb Z)$ with $f(Mv)=f(v)$ for every $v$. For $f=x^2-dy^2$ with $d$ a positive nonsquare integer, its powers send the first coordinate vector to infinitely many solutions of $x^2-dy^2=1$.`,
-    },
-    frames(f) {
-      const r=riverPeriod(f), e=r.edges[0], m=r.automorph
-      return [
-        {title:'Record the first edge',text:'Keep the positive face first, with the columns in determinant-one order. Read one complete cycle of left and right turns.',tex:T`[A,t,B]=[${e.form.join(',')}],\quad \ell=${r.edges.length}`,labelBasis:e.matrix,focus:e.matrix,select:edge(e.matrix)},
-        {title:'Translate by its period',text:'The product of the basis changes fixes the form. For a primitive form of discriminant $D(f)$ its trace and an integer $u$ satisfy the norm-one equation. Scaling a form keeps its translation group, so use the primitive part to recover the shortest shift.',tex:T`M=${matrix(m)},\quad \det M=1,\quad (\operatorname{tr} M)^2-D(f)u^2=4`,focus:mul(m,e.matrix),select:vertex(mul(m,e.matrix))},
-        {title:'Read off a Pell solution',text:'For x² − 2y², translation by one period sends the horizontal coordinate face to another face of value one. Its first column gives a nontrivial integer solution. Powers of the same matrix give further ones.',tex:T`\begin{pmatrix}3&4\\2&3\end{pmatrix}\binom10=\binom32,\qquad 3^2-2\cdot2^2=1`,form:pell,focus:[3n,4n,2n,3n],select:face([3n,2n])},
-      ]
-    }},
-  {slug:'reducible',title:'Reducible forms and the river between two lakes',form:[1n,3n,0n],accepts:f=>discriminant(f)>0n && isSquare(discriminant(f)),
-    bigIdea:[
-      T`For a positive square discriminant, the <a href="#/proofs/reducibility">two rational factors</a> give two zero directions. Choose one as the second basis vector. In these coordinates the form is $x(ax+ny)$ with $n=\sqrt D$. Shearing the first column lets us choose $0\le a<n$. The primitive classes have $\gcd(a,n)=1$.`,
-    ],
-    result:{
-      title:'Theorem (two lakes and a finite river)',
-      statement:T`If an integral form has positive square discriminant, its topograph has exactly two lakes. The river joining them has finitely many edges, with length zero exactly when the lakes share an edge.`,
-    },
-    frames(f) {
-      const {lakes,edges}=splitRiver(f)
-      const start=basisAtFace(lakes[0]), end=basisAtFace(lakes[1])
-      return [
-        {title:'Locate the first lake',text:'Each rational linear factor vanishes on one primitive direction up to sign. The highlighted face is the lake for the first direction.',tex:T`v_1=${column(lakes[0])},\quad f(v_1)=0`,focus:start,select:face(lakes[0])},
-        {title:edges.length?'Follow the finite river':'Find the common edge',text:edges.length?'The starting lake is the difference of the two columns at the first mixed-sign edge. Move toward their sum. Each move takes a mediant between the banks. The second null direction has rational slope, so the Euclidean algorithm reaches it in finitely many steps.':'Both coordinate factors already vanish on adjacent faces. Their lakes share an edge, with no intervening mixed-sign edges.',tex:T`D=${discriminant(f)},\qquad\text{mixed-sign edges}=${edges.length}`,focus:edges[0]?.matrix??reduceForm(f).matrix,select:edge(edges[0]?.matrix??reduceForm(f).matrix)},
-        {title:'Reach the other shore',text:'The other factor now vanishes. Along this shore, adding the null column changes neighboring values by a constant. The list of mixed-sign edges between the two shores is finite.',tex:T`v_2=${column(lakes[1])},\quad f(v_2)=0`,focus:end,select:face(lakes[1])},
-      ]
-    }},
+  periodicRiver,
+  pellFromRiver,
+  riverAtLake,
+  lakeToLake,
+  reducibleClasses,
   {slug:'two-squares',title:'Why primes 1 mod 4 are sums of two squares',form:squares,
     bigIdea:[
       T`The first ingredient is a <dfn>square root</dfn> of $-1$ modulo $p$, an integer $r$ for which $p$ divides $r^2+1$. Such a root lets us build a form of discriminant $-4$ with $p$ on one face.`,
@@ -159,7 +133,7 @@ export const applications: Lesson[] = [
     ],
     result:{
       title:'Fermat’s two-square theorem for primes',
-      statement:T`For every prime $p\equiv1\pmod 4$, there are integers $x,y$ such that $p=x^2+y^2$.`,
+      statement:T`An odd prime $p$ is a sum of two integer squares exactly when $p\equiv1\pmod4$. The even prime is $2=1^2+1^2$.`,
     },
     frames(_f,pick) {
       const p=BigInt(pick)
@@ -169,9 +143,9 @@ export const applications: Lesson[] = [
       if(!eq.matrix)throw new Error('Expected a discriminant −4 witness.')
       const v=apply(eq.matrix,[1n,0n])
       return [
-        {title:'Take a square root of −1',text:'For an odd prime p ≡ 1 mod 4, Wilson’s theorem pairs each nonzero residue with its inverse and leaves product −1. Pairing the lower half of the residues with their negatives also gives the square of the half-factorial, since (p−1)/2 is even. Thus a square root exists.',tex:T`\left(\left(\tfrac{p-1}{2}\right)!\right)^2\equiv-1\pmod p,\qquad ${r}^2\equiv-1\pmod{${p}}`,form:g,select:face([1n,0n])},
+        {title:'Take a square root of −1',text:T`Squares are $0$ or $1$ modulo $4$, so an odd sum of two squares must be $1$ modulo $4$. Conversely, suppose $p\equiv1\pmod4$. Wilson’s theorem gives $(p-1)!\equiv-1\pmod p$. Pair each $j$ in the lower half of the residues with $p-j$. Each pair contributes $-j^2$, and there are an even number of pairs. This gives the square root below.`,tex:T`\left(\left(\tfrac{p-1}{2}\right)!\right)^2\equiv-1\pmod p,\qquad ${r}^2\equiv-1\pmod{${p}}`,form:g,select:face([1n,0n])},
         {title:'Build a form with first coefficient p',text:'Choose such a root r. The last coefficient below is integral. The discriminant is −4, the leading coefficient is positive, and p cannot divide 2r, so the form is primitive. The horizontal coordinate face represents p.',tex:T`g=\left[p,2r,\frac{r^2+1}{p}\right]=[${g.join(',')}],\qquad D=-4`,form:g,select:face([1n,0n])},
-        {title:'Use the unique well class',text:'Reduction gives 3a² ≤ 4, hence a = 1. The even middle coefficient satisfies |b| ≤ 1, forcing b = 0 and c = 1. Therefore g is properly equivalent to the sum of two squares. The first column of the displayed matrix supplies the two integers.',tex:T`g=(x^2+y^2)\circ M,\quad M=${matrix(eq.matrix)},\quad ${p}=${abs(v[0])}^2+${abs(v[1])}^2`,form:squares,focus:eq.matrix,select:face(laxVector(v)),compareInBasis:eq.matrix},
+        {title:'Use the unique well class',text:T`For a reduced form $[a,b,c]$ of discriminant $-4$, the <a href="#/proofs/discriminant">well bound</a> gives $3a^2\le4$, hence $a=1$. The even integer $b$ satisfies $|b|\le1$, forcing $b=0$ and $c=1$. Thus our constructed form $g$ is properly equivalent to $x^2+y^2$. The first column of $M$ gives the two integers whose squares sum to $p$.`,tex:T`g=(x^2+y^2)\circ M,\quad M=${matrix(eq.matrix)},\quad ${p}=${abs(v[0])}^2+${abs(v[1])}^2`,form:squares,focus:eq.matrix,select:face(laxVector(v)),compareInBasis:eq.matrix},
       ]
     }},
   {slug:'sums-of-squares',title:'Which integers are sums of two squares?',form:squares,
@@ -189,17 +163,39 @@ export const applications: Lesson[] = [
     ]},
   {slug:'prime-forms',title:'Primes of the form x² + ny²',form:[1n,0n,5n],
     bigIdea:[
-      T`Try $n=5$. The primes 3 and 29 both pass the square-root test. Following the forms to their wells explains why only 29 is represented by $x^2+5y^2$. <a href="#/primes?n=5&amp;p=29">Compare their classes in the Primes of the form x² + ny² tool.</a>`,
-      T`For a prime dividing $2n$, one can check $p-ny^2$ for a square directly, with $0\le y\le\sqrt{p/n}$.`,
+      T`In the <a href="#/proofs/two-squares">sum-of-two-squares proof</a>, a square root of $-1$ modulo $p$ gave us a form representing $p$. Class number one told us which class it belonged to. Replace $-1$ by $-n$ and the same construction gives a form of discriminant $-4n$. If the <a href="#/proofs/class-number">class number</a> $h(-4n)$ is one, this form is properly equivalent to $x^2+ny^2$, so $p$ is represented by $x^2+ny^2$.`,
+      T`With several proper classes, which well do we reach? For primes $p\nmid 2n$ that pass the square-root test, local congruences identify a <dfn>genus</dfn>. Classes in the same genus represent the same invertible residues modulo $4n$. If the genus contains one class, the congruences decide the answer. If it contains several, reducing the constructed form to its well identifies its class.`,
     ],
     result:{
       title:'Theorem (the principal class criterion)',
-      statement:T`Let $n$ be a positive integer and $p$ a prime with $p\nmid 2n$. Then $p=x^2+ny^2$ for some integers $x,y$ if and only if there is an integer $r$ with $r^2\equiv -n\pmod p$ for which $[p,2r,(r^2+n)/p]$ is properly equivalent to $[1,0,n]$.`,
+      statement:T`Let $n>0$ be an integer and $p$ a prime with $p\nmid 2n$. Each solution $r$ of $r^2\equiv -n\pmod p$ gives a form $q_r=[p,2r,(r^2+n)/p]$ representing $p$. We have $p=x^2+ny^2$ precisely when some $q_r$ is properly equivalent to $[1,0,n]$. In particular, if $h(-4n)=1$, the existence of a root is necessary and sufficient.`,
     },
     frames:()=>[
-      {title:'Build a form from a root',text:'The congruence makes the last coefficient integral. The coordinate face of the constructed form represents p. If this form is properly equivalent to the desired one, the first column of the change of basis supplies the representation.',tex:T`q_r=\left[p,2r,\frac{r^2+n}{p}\right],\qquad D(q_r)=-4n`,form:[29n,26n,6n],select:face([1n,0n])},
-      {title:'Why the test finds every representation',text:'A vector representing a prime is primitive. Use it as the first column of a determinant-one basis. The transformed form starts with p and has even middle coefficient 2r. Its discriminant forces r² ≡ −n modulo p. Adding multiples of the first column to the second lets r range over its residue class.',tex:T`[1,0,n]\circ M=[p,2r,c],\qquad pc=r^2+n`,form:[1n,0n,5n],select:vertex()},
-      {title:'Match the right well for 29',text:'Take n = 5 and r = 13. The displayed matrix has determinant one and gives exactly the constructed form. Read its first column on the highlighted face.',tex:T`[1,0,5]\circ\begin{pmatrix}3&1\\2&1\end{pmatrix}=[29,26,6],\qquad 29=3^2+5\cdot2^2`,focus:basisFor29,select:face([3n,2n]),compareInBasis:basisFor29},
-      {title:'Check the other class for 3',text:'The roots modulo 3 are ±1. The two resulting forms both reduce to the well of minimum 2, whereas x² + 5y² has minimum 1. Directly, y = 0 would require a square equal to 3, and any nonzero y contributes at least 5.',tex:T`[3,\pm2,2]\sim[2,2,3],\qquad h(-20)=2`,form:[3n,2n,2n],focus:descend([3n,2n,2n]).basis,select:markAt([3n,2n,2n],descend([3n,2n,2n]).basis)},
+      {title:'Class number one gives the representation',form:[1n,0n,2n],
+        text:T`Take $n=2$ and $p=3$. Since $1^2\equiv-2\pmod 3$, we obtain $q_1=[3,2,1]$. There is only one reduced form of discriminant $-8$, namely $[1,0,2]$. Follow the highlighted face of value $3$ from the home face of $q_1$ on the right to its coordinates on the left.`,
+        tex:T`h(-8)=1,\qquad 3=1^2+2(-1)^2`,select:face([1n,-1n]),compareInBasis:[1n,1n,-1n,0n]},
+      {title:'The same prime reaches another class',form:[2n,2n,3n],
+        text:T`Keep $p=3$ and change to $n=5$. Again there is a root, since $(-1)^2\equiv-5\pmod 3$. This time there are two reduced forms of discriminant $-20$. The constructed form $q_{-1}=[3,-2,2]$ is properly equivalent to $[2,2,3]$. Its highlighted face gives $3$ at $\binom01$. The principal form $x^2+5y^2$ has odd values only in residue $1\pmod4$, which rules out $3$.`,
+        tex:T`[3,-2,2]\sim[2,2,3],\qquad h(-20)=2`,select:face([0n,1n]),compareInBasis:[0n,-1n,1n,0n]},
+      {title:'Use a congruence to choose between the two wells',
+        text:T`For $n=5$, the odd values of $x^2+5y^2$ are $1\pmod4$. Those of $2x^2+2xy+3y^2$ are $3\pmod4$, since an odd value forces $y$ odd and $2x(x+y)$ divisible by $4$. Once a root exists, these residues decide the class. For $p=29$ the root $r=13$ gives the principal well. <a href="#/primes?n=5&amp;p=29">Follow the walk for $29$.</a>`,
+        tex:T`[1,0,5]\circ${matrix(basisFor29)}=[29,26,6],\qquad 29=3^2+5\cdot2^2`,select:face([3n,2n]),compareInBasis:basisFor29},
+      {title:'When the congruences leave several classes',form:[1n,0n,23n],
+        text:T`For $n=23$, all three proper classes $[1,0,23]$, $[3,-2,8]$, and $[3,2,8]$ belong to one genus. The primes $101$ and $193$ both lie in residue $9\pmod{92}$. On the left, $101$ appears on the principal form. On the right, the root $r=39$ puts $193$ on the home face of $q_{39}$. Reducing that form gives $[3,-2,8]$, where the same face has column $\binom15$. The other root gives $[3,2,8]$. <a href="#/primes?n=23&amp;p=193">Follow both reductions for $193$.</a>`,
+        tex:T`\begin{aligned}101&=3^2+23\cdot2^2\\193&=3\cdot1^2-2\cdot1\cdot5+8\cdot5^2\end{aligned}`,select:face([3n,2n]),compareWith:{form:[193n,78n,8n],select:face([1n,0n]),marks:[]},
+        detail:{title:'Could the principal form also represent 193?',paragraphs:[
+          T`If $193=x^2+23y^2$, then $|y|\le2$. The possible values of $x^2$ are $193$, $170$, and $101$. None is a square.`,
+        ]}},
+    ],
+    proof:()=>[
+      {title:'Build a form with a face of value p',form:[29n,26n,6n],
+        text:T`A root $r$ makes the last coefficient of $q_r$ integral. Its discriminant is $-4n$ and its leading coefficient is positive, so it is positive definite. Since $p\nmid 2n$ and $r^2\equiv-n\pmod p$, the coefficients $p$ and $2r$ are coprime. Thus $q_r$ belongs to a primitive proper class, and its home face at $\binom10$ has value $p$. The diagram uses $n=5$, $p=29$, and $r=13$.`,
+        tex:T`q_r=\left[p,2r,\frac{r^2+n}{p}\right],\qquad D(q_r)=-4n`,select:face([1n,0n])},
+      {title:'Recover the class from a representation',
+        text:T`Suppose $p=x^2+ny^2$. The column $\binom{x}{y}$ is primitive because its value is prime. Complete it to a determinant-one matrix $M$. In that basis the principal form starts with $p$ and has an even middle coefficient $2r$. Its discriminant gives $pc=r^2+n$, so this is exactly a form built from a root. Conversely, any such change of basis gives a representation from the first column of $M$. When there is only one class, every root gives such a change of basis.`,
+        tex:T`[1,0,n]\circ M=[p,2r,c],\qquad (2r)^2-4pc=-4n`,select:face([3n,2n]),compareInBasis:basisFor29,
+        detail:{title:'Primes dividing 2n',paragraphs:[
+          T`For $p\mid 2n$, test $0\le y\le\sqrt{p/n}$ directly. The principal form represents $p$ exactly when one of the integers $p-ny^2$ is a square.`,
+        ]}},
     ]},
 ]
